@@ -26,7 +26,7 @@ Organisasi/instansi. Satu baris = satu unit organisasi yang bisa memiliki subsis
 | `logo_path` | varchar(255) | Path relatif ke logo instansi; fallback logo aplikasi |
 | `status` | enum aktif/nonaktif | Instansi nonaktif tetap ada tetapi tidak dipilih |
 | `urutan` | int | Urutan tampilan |
-| `created_by` | bigint unsigned | FK users |
+| `created_by` | bigint unsigned | Referensi audit ke `users`; sengaja tanpa FK karena `instansi` dibuat sebelum `users`. |
 | `created_at`, `updated_at` | datetime | Audit |
 
 ### `subsistem`

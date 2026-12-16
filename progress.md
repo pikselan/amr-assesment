@@ -201,6 +201,13 @@
 - `Logger` menulis log JSON append tanpa rotasi atau batas ukuran; perlu kebijakan rotasi sebelum produksi.
 - `Audit`: kegagalan menulis audit hanya dicatat log; operasi utama tetap dianggap berhasil.
 
+## Perbaikan runtime setelah batch 6
+
+- **Urutan FK skema:** `instansi` sebelumnya memiliki FK `created_by → users`, sementara `users` membuat FK `instansi_id → instansi`. MySQL/MariaDB menolak pembuatan keduanya sekaligus dengan `SQLSTATE[HY000]: General error: 1824 Failed to open the referenced table 'users'`. FK `fk_instansi_created_by` dihapus; kolom `created_by` tetap ada sebagai referensi audit, dan relasi `users.instansi_id → instansi` tetap terjaga.
+- **Namespace di bootstrap:** `Env` dan `Config` belum diimpor di `bootstrap.php`, sehingga proses berhenti pada `Class "Env" not found` sebelum koneksi database. `use App\Lib\Env;` dan `use App\Lib\Config;` ditambahkan; `config/app.php` juga menerima import `Env`.
+- **Import di public/health.php:** ditambahkan `use App\Lib\Config;` karena endpoint health memanggil `Config::get()`.
+- **Warning installer:** baris `use PDO`, `use PDOException`, `use RuntimeException`, dan `use Throwable` dihapus dari `tools/install.php` karena import global tidak diperlukan dan menghasilkan warning PHP 8.
+
 ## Verifikasi yang dilakukan
 
 1. **SQL parse:** `sqlfluff parse --dialect mysql` pada `db/schema.sql` dan `db/seed.sql` selesai tanpa error sintaks; 21 `create_table_statement` di schema.

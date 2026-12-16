@@ -32,9 +32,11 @@ CREATE TABLE `instansi` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `instansi_kode_unique` (`kode`),
   KEY `instansi_status_index` (`status`),
-  KEY `instansi_urutan_index` (`urutan`),
-  CONSTRAINT `fk_instansi_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+  KEY `instansi_urutan_index` (`urutan`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- `created_by` sengaja tidak membuat FK ke users: instansi dibuat sebelum
+-- users (users sendiri mengacu instansi), sehingga FK berdua akan saling
+-- bergantung dan tidak bisa dibuat sekaligus oleh MySQL/MariaDB.
 
 CREATE TABLE `subsistem` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,

@@ -101,6 +101,8 @@ Installer akan:
 4. membuat/memperbarui satu akun superadmin;
 5. menulis `.env` (kecuali `--no-env`).
 
+> Pada `cmd.exe` Windows, tanda kutip tunggal `'...'` bukan pembatas shell; nilainya akan termasuk karakter kutip. Untuk password tanpa karakter khusus, gunakan `--password=laragon` atau `--password="laragon"`. Contoh benar: `--password=laragon --admin-password=12345678`.
+
 Flag berguna:
 
 | Flag | Fungsi |
