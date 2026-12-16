@@ -94,13 +94,13 @@ final class PelangganImport
         Database::transaction(function () use ($csv, $mapping, $instansiId, $actorId, $mode, &$result): void {
             $pdo = Database::pdo();
             $selectById = $pdo->prepare(
-                'SELECT * FROM pelanggan WHERE instansi_id = ? AND id_pelanggan = ? AND deleted_at IS NULL LIMIT 1'
+                'SELECT * FROM pelanggans WHERE instansi_id = ? AND id_pelanggan = ? AND deleted_at IS NULL LIMIT 1'
             );
             $selectByMeter = $pdo->prepare(
-                'SELECT * FROM pelanggan WHERE instansi_id = ? AND nomor_meter = ? AND deleted_at IS NULL LIMIT 1'
+                'SELECT * FROM pelanggans WHERE instansi_id = ? AND nomor_meter = ? AND deleted_at IS NULL LIMIT 1'
             );
             $insert = $pdo->prepare(
-                'INSERT INTO pelanggan (instansi_id, id_pelanggan, nama, alamat, telepon, tarif_daya, daya,
+                'INSERT INTO pelanggans (instansi_id, id_pelanggan, nama, alamat, telepon, tarif_daya, daya,
                  nomor_meter, merk_meter, type_meter, nomor_modem, merk_modem, type_modem, gsm, provider,
                  berkas, nomor_box, nomor_urut, kode_box, nomor_map, status, created_by, updated_by,
                  created_at, updated_at)
@@ -166,7 +166,7 @@ final class PelangganImport
                             $fields[] = 'updated_at = ?';
                             $params[] = $now;
                             $params[] = (int) $existing['id'];
-                            $pdo->prepare('UPDATE pelanggan SET ' . implode(', ', $fields) . ' WHERE id = ?')->execute($params);
+                            $pdo->prepare('UPDATE pelanggans SET ' . implode(', ', $fields) . ' WHERE id = ?')->execute($params);
                         }
                         $result['updated']++;
                         continue;

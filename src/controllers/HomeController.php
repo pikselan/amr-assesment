@@ -47,7 +47,7 @@ final class HomeController
         $subsistem = Auth::subsistem();
 
         $totalPelanggan = (int) Database::fetchValue(
-            'SELECT COUNT(*) FROM pelanggan WHERE instansi_id = :iid AND deleted_at IS NULL',
+            'SELECT COUNT(*) FROM pelanggans WHERE instansi_id = :iid AND deleted_at IS NULL',
             [':iid' => $instansiId]
         );
         $totalKegiatan = (int) Database::fetchValue(

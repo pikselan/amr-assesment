@@ -73,14 +73,14 @@ final class ApiCustomerController
             $params[':meter'] = '%' . $meter . '%';
         }
 
-        $total = (int) Database::fetchValue('SELECT COUNT(*) FROM pelanggan p WHERE ' . implode(' AND ', $where), $params);
+        $total = (int) Database::fetchValue('SELECT COUNT(*) FROM pelanggans p WHERE ' . implode(' AND ', $where), $params);
         $page = max(1, (int) ($query['page'] ?? 1));
         $perPage = (int) ($query['per_page'] ?? 25);
         $perPage = max(1, min(100, $perPage ?: 25));
         $offset = ($page - 1) * $perPage;
         $rows = Database::fetchAll(
             'SELECT p.*, i.nama AS instansi_nama
-             FROM pelanggan p LEFT JOIN instansi i ON i.id = p.instansi_id
+             FROM pelanggans p LEFT JOIN instansi i ON i.id = p.instansi_id
              WHERE ' . implode(' AND ', $where) . '
              ORDER BY p.nama ASC
              LIMIT ' . $perPage . ' OFFSET ' . $offset,
@@ -122,7 +122,7 @@ final class ApiCustomerController
         }
         $now = (new \DateTimeImmutable('now'))->format('Y-m-d H:i:s');
         $id = Database::insert(
-            'INSERT INTO pelanggan (instansi_id, id_pelanggan, nama, alamat, telepon, tarif_daya, daya,
+            'INSERT INTO pelanggans (instansi_id, id_pelanggan, nama, alamat, telepon, tarif_daya, daya,
              nomor_meter, merk_meter, type_meter, nomor_modem, merk_modem, type_modem, gsm, provider,
              berkas, nomor_box, nomor_urut, kode_box, nomor_map, status, created_by, updated_by,
              created_at, updated_at)
@@ -186,7 +186,7 @@ final class ApiCustomerController
         }
         $setParams[':updated_by'] = (int) $user['id'];
         $setParams[':updated_at'] = (new \DateTimeImmutable('now'))->format('Y-m-d H:i:s');
-        $sql = 'UPDATE pelanggan SET ' . implode(', ', array_map(
+        $sql = 'UPDATE pelanggans SET ' . implode(', ', array_map(
             static fn (string $field): string => $field . ' = :' . $field,
             array_keys($setParams)
         )) . ' WHERE id = :id';
@@ -202,7 +202,7 @@ final class ApiCustomerController
             throw new HttpException(403, 'FORBIDDEN', 'Anda tidak memiliki izin menghapus pelanggan.');
         }
         $row = $this->find((int) $id, $user);
-        Database::execute('UPDATE pelanggan SET deleted_at = :now, updated_by = :actor WHERE id = :id', [
+        Database::execute('UPDATE pelanggans SET deleted_at = :now, updated_by = :actor WHERE id = :id', [
             ':now' => (new \DateTimeImmutable('now'))->format('Y-m-d H:i:s'),
             ':actor' => (int) $user['id'],
             ':id' => (int) $row['id'],
@@ -277,7 +277,7 @@ final class ApiCustomerController
             $params[':search'] = '%' . $search . '%';
         }
         $rows = Database::fetchAll(
-            'SELECT p.*, i.nama AS instansi_nama FROM pelanggan p LEFT JOIN instansi i ON i.id = p.instansi_id WHERE ' . implode(' AND ', $where) . ' ORDER BY p.nama ASC',
+            'SELECT p.*, i.nama AS instansi_nama FROM pelanggans p LEFT JOIN instansi i ON i.id = p.instansi_id WHERE ' . implode(' AND ', $where) . ' ORDER BY p.nama ASC',
             $params
         );
         $includeInstansi = $scope === null;
@@ -354,7 +354,7 @@ final class ApiCustomerController
      */
     private function find(int $id, array $user): array
     {
-        $row = Database::fetchOne('SELECT * FROM pelanggan WHERE id = :id AND deleted_at IS NULL LIMIT 1', [':id' => $id]);
+        $row = Database::fetchOne('SELECT * FROM pelanggans WHERE id = :id AND deleted_at IS NULL LIMIT 1', [':id' => $id]);
         if ($row === null) {
             throw new HttpException(404, 'NOT_FOUND', 'Pelanggan tidak ditemukan.');
         }
@@ -369,7 +369,7 @@ final class ApiCustomerController
      */
     private function findById(int $id): array
     {
-        $row = Database::fetchOne('SELECT * FROM pelanggan WHERE id = :id AND deleted_at IS NULL LIMIT 1', [':id' => $id]);
+        $row = Database::fetchOne('SELECT * FROM pelanggans WHERE id = :id AND deleted_at IS NULL LIMIT 1', [':id' => $id]);
         if ($row === null) {
             throw new HttpException(404, 'NOT_FOUND', 'Pelanggan tidak ditemukan.');
         }
@@ -381,7 +381,7 @@ final class ApiCustomerController
         if ($idPelanggan === null || $idPelanggan === '') {
             return false;
         }
-        $sql = 'SELECT COUNT(*) FROM pelanggan WHERE instansi_id = :iid AND id_pelanggan = :id AND deleted_at IS NULL';
+        $sql = 'SELECT COUNT(*) FROM pelanggans WHERE instansi_id = :iid AND id_pelanggan = :id AND deleted_at IS NULL';
         $params = [':iid' => $instansiId, ':id' => $idPelanggan];
         if ($exceptId !== null) {
             $sql .= ' AND id <> :except';

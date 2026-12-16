@@ -134,7 +134,7 @@ final class ApiActivityController
         }
 
         $total = (int) Database::fetchValue(
-            'SELECT COUNT(*) FROM data_kegiatans d LEFT JOIN pelanggan p ON p.id = d.pelanggan_id LEFT JOIN kegiatans k ON k.id = d.kegiatan_id WHERE ' . implode(' AND ', $where),
+            'SELECT COUNT(*) FROM data_kegiatans d LEFT JOIN pelanggans p ON p.id = d.pelanggan_id LEFT JOIN kegiatans k ON k.id = d.kegiatan_id WHERE ' . implode(' AND ', $where),
             $params
         );
         $page = max(1, (int) ($query['page'] ?? 1));
@@ -144,7 +144,7 @@ final class ApiActivityController
             'SELECT d.*, p.nama AS pelanggan_nama, p.id_pelanggan AS p_id_pelanggan, p.nomor_meter AS p_nomor_meter,
                     k.jenis AS jenis_master, u.name AS petugas_nama
              FROM data_kegiatans d
-             LEFT JOIN pelanggan p ON p.id = d.pelanggan_id
+             LEFT JOIN pelanggans p ON p.id = d.pelanggan_id
              LEFT JOIN kegiatans k ON k.id = d.kegiatan_id
              LEFT JOIN users u ON u.id = d.petugas_id
              WHERE ' . implode(' AND ', $where) . '
@@ -326,7 +326,7 @@ final class ApiActivityController
                     p.tarif_daya AS p_tarif_daya, p.daya AS p_daya, p.telepon AS p_telepon,
                     k.jenis AS jenis_master, u.name AS petugas_nama
              FROM data_kegiatans d
-             LEFT JOIN pelanggan p ON p.id = d.pelanggan_id
+             LEFT JOIN pelanggans p ON p.id = d.pelanggan_id
              LEFT JOIN kegiatans k ON k.id = d.kegiatan_id
              LEFT JOIN users u ON u.id = d.petugas_id
              WHERE ' . implode(' AND ', $where) . '

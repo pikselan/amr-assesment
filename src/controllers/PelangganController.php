@@ -54,11 +54,11 @@ final class PelangganController
             $params[':tarif'] = $tarif;
         }
 
-        $total = (int) Database::fetchValue('SELECT COUNT(*) FROM pelanggan p WHERE ' . implode(' AND ', $where), $params);
+        $total = (int) Database::fetchValue('SELECT COUNT(*) FROM pelanggans p WHERE ' . implode(' AND ', $where), $params);
         $pagination = Pagination::fromRequest($query, $total);
         $rows = Database::fetchAll(
             'SELECT p.*, i.nama AS instansi_nama
-             FROM pelanggan p LEFT JOIN instansi i ON i.id = p.instansi_id
+             FROM pelanggans p LEFT JOIN instansi i ON i.id = p.instansi_id
              WHERE ' . implode(' AND ', $where) . '
              ORDER BY p.nama ASC
              LIMIT ' . $pagination->limit() . ' OFFSET ' . $pagination->offset(),
@@ -124,7 +124,7 @@ final class PelangganController
         $now = (new \DateTimeImmutable('now'))->format('Y-m-d H:i:s');
         $actor = Auth::user_id();
         $newId = Database::insert(
-            'INSERT INTO pelanggan (instansi_id, id_pelanggan, nama, alamat, telepon, tarif_daya, daya,
+            'INSERT INTO pelanggans (instansi_id, id_pelanggan, nama, alamat, telepon, tarif_daya, daya,
              nomor_meter, merk_meter, type_meter, nomor_modem, merk_modem, type_modem, gsm, provider,
              berkas, nomor_box, nomor_urut, kode_box, nomor_map, status, created_by, updated_by,
              created_at, updated_at)
@@ -203,7 +203,7 @@ final class PelangganController
         $params[':actor'] = Auth::user_id();
         $params[':now'] = (new \DateTimeImmutable('now'))->format('Y-m-d H:i:s');
         $params[':id'] = (int) $id;
-        Database::execute('UPDATE pelanggan SET ' . implode(', ', $fields) . ' WHERE id = :id', $params);
+        Database::execute('UPDATE pelanggans SET ' . implode(', ', $fields) . ' WHERE id = :id', $params);
         Audit::log('pelanggan.update', ['entity_type' => 'pelanggan', 'entity_id' => (int) $id]);
         flash('success', 'Data pelanggan berhasil diperbarui.');
         return Response::redirect('/pelanggan');
@@ -214,7 +214,7 @@ final class PelangganController
         Csrf::verify($request->input('csrf_token'));
         Auth::requirePermission('pelanggan.delete');
         $pelanggan = $this->find((int) $id);
-        Database::execute('UPDATE pelanggan SET deleted_at = :now, updated_by = :actor WHERE id = :id', [
+        Database::execute('UPDATE pelanggans SET deleted_at = :now, updated_by = :actor WHERE id = :id', [
             ':now' => (new \DateTimeImmutable('now'))->format('Y-m-d H:i:s'),
             ':actor' => Auth::user_id(),
             ':id' => (int) $id,
@@ -305,7 +305,7 @@ final class PelangganController
         }
         $rows = Database::fetchAll(
             'SELECT p.*, i.nama AS instansi_nama
-             FROM pelanggan p LEFT JOIN instansi i ON i.id = p.instansi_id
+             FROM pelanggans p LEFT JOIN instansi i ON i.id = p.instansi_id
              WHERE ' . implode(' AND ', $where) . '
              ORDER BY p.nama ASC',
             $params
@@ -340,7 +340,7 @@ final class PelangganController
     private function find(int $id): array
     {
         $row = Database::fetchOne(
-            'SELECT p.*, i.nama AS instansi_nama FROM pelanggan p LEFT JOIN instansi i ON i.id = p.instansi_id WHERE p.id = :id AND p.deleted_at IS NULL LIMIT 1',
+            'SELECT p.*, i.nama AS instansi_nama FROM pelanggans p LEFT JOIN instansi i ON i.id = p.instansi_id WHERE p.id = :id AND p.deleted_at IS NULL LIMIT 1',
             [':id' => $id]
         );
         if ($row === null) {
@@ -357,7 +357,7 @@ final class PelangganController
         if ($idPelanggan === null || $idPelanggan === '') {
             return false;
         }
-        $sql = 'SELECT COUNT(*) FROM pelanggan WHERE instansi_id = :iid AND id_pelanggan = :id AND deleted_at IS NULL';
+        $sql = 'SELECT COUNT(*) FROM pelanggans WHERE instansi_id = :iid AND id_pelanggan = :id AND deleted_at IS NULL';
         $params = [':iid' => $instansiId, ':id' => $idPelanggan];
         if ($exceptId !== null) {
             $sql .= ' AND id <> :except';

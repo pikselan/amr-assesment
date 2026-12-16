@@ -125,7 +125,7 @@ final class KegiatanController
         }
 
         $total = (int) Database::fetchValue(
-            'SELECT COUNT(*) FROM data_kegiatans d LEFT JOIN pelanggan p ON p.id = d.pelanggan_id LEFT JOIN kegiatans k ON k.id = d.kegiatan_id WHERE ' . implode(' AND ', $where),
+            'SELECT COUNT(*) FROM data_kegiatans d LEFT JOIN pelanggans p ON p.id = d.pelanggan_id LEFT JOIN kegiatans k ON k.id = d.kegiatan_id WHERE ' . implode(' AND ', $where),
             $params
         );
         $pagination = Pagination::fromRequest($query, $total);
@@ -133,7 +133,7 @@ final class KegiatanController
             'SELECT d.*, p.nama AS pelanggan_nama, p.id_pelanggan AS p_id_pelanggan, p.nomor_meter AS p_nomor_meter,
                     k.jenis AS jenis_master, u.name AS petugas_nama
              FROM data_kegiatans d
-             LEFT JOIN pelanggan p ON p.id = d.pelanggan_id
+             LEFT JOIN pelanggans p ON p.id = d.pelanggan_id
              LEFT JOIN kegiatans k ON k.id = d.kegiatan_id
              LEFT JOIN users u ON u.id = d.petugas_id
              WHERE ' . implode(' AND ', $where) . '
@@ -362,7 +362,7 @@ final class KegiatanController
                     p.tarif_daya AS p_tarif_daya, p.daya AS p_daya, p.telepon AS p_telepon,
                     k.jenis AS jenis_master, u.name AS petugas_nama
              FROM data_kegiatans d
-             LEFT JOIN pelanggan p ON p.id = d.pelanggan_id
+             LEFT JOIN pelanggans p ON p.id = d.pelanggan_id
              LEFT JOIN kegiatans k ON k.id = d.kegiatan_id
              LEFT JOIN users u ON u.id = d.petugas_id
              WHERE ' . implode(' AND ', $where) . '
@@ -464,7 +464,7 @@ final class KegiatanController
     private function customerOptions(int $instansiId): array
     {
         return Database::fetchAll(
-            'SELECT id, nama, nomor_meter FROM pelanggan WHERE instansi_id = :iid AND deleted_at IS NULL ORDER BY nama',
+            'SELECT id, nama, nomor_meter FROM pelanggans WHERE instansi_id = :iid AND deleted_at IS NULL ORDER BY nama',
             [':iid' => $instansiId]
         );
     }

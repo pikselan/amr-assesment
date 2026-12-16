@@ -269,7 +269,7 @@ final class KegiatanService
         $id = $data['pelanggan_id'] ?? null;
         if ($id !== null && $id !== '') {
             $row = Database::fetchOne(
-                'SELECT * FROM pelanggan WHERE id = :id AND instansi_id = :iid AND deleted_at IS NULL LIMIT 1',
+                'SELECT * FROM pelanggans WHERE id = :id AND instansi_id = :iid AND deleted_at IS NULL LIMIT 1',
                 [':id' => (int) $id, ':iid' => $instansiId]
             );
             if ($row !== null) {
@@ -280,7 +280,7 @@ final class KegiatanService
         $external = self::clean($data['id_pelanggan'] ?? null);
         if ($external !== null) {
             $row = Database::fetchOne(
-                'SELECT * FROM pelanggan WHERE instansi_id = :iid AND id_pelanggan = :id AND deleted_at IS NULL LIMIT 1',
+                'SELECT * FROM pelanggans WHERE instansi_id = :iid AND id_pelanggan = :id AND deleted_at IS NULL LIMIT 1',
                 [':iid' => $instansiId, ':id' => $external]
             );
             if ($row !== null) {

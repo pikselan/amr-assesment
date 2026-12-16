@@ -1,7 +1,7 @@
 # Progress — AMR dan Assesment Lisna
 
 > Cabang: `arena/29ec760a-amr-assesment` (base: `eaf7c18a7169e60cd55c79c5db9b1e83e6c428dd`)
-> Update terakhir: batch 6 — finalisasi, audit keamanan/keseragaman, dan hardening response API; patch pascainisiasi ditulis ke seluruh controller web.
+> Update terakhir: batch 6 — finalisasi, audit keamanan/keseragaman, dan hardening response API; patch pascainisiasi (bootstrap/import, FK sirkular, autoloader) dan penyesuaian nama tabel pelanggan.
 
 ## Status ringkas
 
@@ -269,6 +269,11 @@
 5. Batch 5 (selesai): endpoint API v1 inti — login/token, pelanggan, kegiatan, foto, export.
 6. Batch 6 (selesai): finalisasi, audit keamanan/keseragaman, verifikasi ulang, dan push ke repository.
 7. Fase berikutnya: sinkronisasi batch `/sync/push` dan `/sync/pull`, laporan dedikat, lalu tool konsolidasi legacy.
+
+## Koreksi setelah uji di host
+
+- **Nama tabel pelanggan tidak cocok.** `db/schema.sql` membuat tabel `pelanggans` (plural, sesuai konvensi tabel lain dan dokumen), sedangkan query pada seluruh controller dan service web/API masih memakai `pelanggan` (singular). Di MySQL hal itu berarti `Table 'amr_lisna.pelanggan' doesn't exist` (SQLSTATE 42S02) pada dashboard, indeks pelanggan, dan indeks kegiatan. Selesaikan dengan mengubah 31 referensi SQL menjadi `pelanggans` di `ApiActivityController`, `ApiCustomerController`, `HomeController`, `KegiatanController`, `PelangganController`, `KegiatanService`, dan `PelangganImport`; alias tabel (`p`, `d`, `k`, `i`) tidak berubah sehingga nama kolom seperti `pelanggan_id`, `id_pelanggan`, dan `pelanggan.*` tetap valid. Tidak ada migrasi data yang diperlukan karena nama tabel fisik tidak diubah.
+- Pemindaian otomatis seluruh string SQL pada `src/` dan `tools/` menunjukkan sisa hanya referensi ke kolom/label (`pelanggan_id`, `id_pelanggan`, `pelanggan.view`, nama parameter CSV), bukan nama tabel. Kolom `data_kegiatans` yang direferensikan di kode semua ada pada skema.
 
 ## Catatan teknis environment
 
