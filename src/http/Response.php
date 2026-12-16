@@ -164,7 +164,15 @@ final class Response
 
     private static function templatePath(string $template): string
     {
-        if (preg_match('/^[a-z0-9_\-]+\.php$/', $template) !== 1) {
+        if ($template === '' || str_contains($template, "\0") || str_starts_with($template, '/') || str_contains($template, '\\')) {
+            throw new HttpException(404, 'TEMPLATE_NOT_FOUND', 'Template tidak ditemukan.');
+        }
+        if (!str_ends_with($template, '.php')) {
+            $template .= '.php';
+        }
+        if (preg_match('#^[a-z0-9_\-\/]+\.php$#', $template) !== 1
+            || preg_match('#(^|/)\.\.(/|$)#', $template) === 1
+        ) {
             throw new HttpException(404, 'TEMPLATE_NOT_FOUND', 'Template tidak ditemukan.');
         }
         $path = dirname(__DIR__, 2) . '/templates/' . $template;

@@ -207,6 +207,7 @@
 - **Namespace di bootstrap:** `Env` dan `Config` belum diimpor di `bootstrap.php`, sehingga proses berhenti pada `Class "Env" not found` sebelum koneksi database. `use App\Lib\Env;` dan `use App\Lib\Config;` ditambahkan; `config/app.php` juga menerima import `Env`.
 - **Import di public/health.php:** ditambahkan `use App\Lib\Config;` karena endpoint health memanggil `Config::get()`.
 - **Warning installer:** baris `use PDO`, `use PDOException`, `use RuntimeException`, dan `use Throwable` dihapus dari `tools/install.php` karena import global tidak diperlukan dan menghasilkan warning PHP 8.
+- **Resolver template:** `Response::templatePath()` sebelumnya mengharuskan nama berakhiran `.php` dan tidak mengizinkan subdirektori, sehingga semua `Response::view('error')`, `view('login')`, dan `view('kegiatan/index')` gagal. Fungsi ini kini menambahkan `.php` jika hilang, mengizinkan subdirektori seperti `kegiatan/index`, dan tetap menolak `../`, backslash, dan path absolut.
 
 ## Verifikasi yang dilakukan
 
