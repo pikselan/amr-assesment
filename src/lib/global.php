@@ -1,6 +1,10 @@
 <?php
 declare(strict_types=1);
 
+// Fungsi-fungsi global wrapper di file ini memanggil implementasi di
+// App\Lib\Helpers; file tersebut harus dimuat sebelum wrapper didefinisikan.
+require_once __DIR__ . '/Helpers.php';
+
 if (!function_exists('e')) {
     function e(mixed $value): string
     {
