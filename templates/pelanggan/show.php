@@ -28,7 +28,7 @@ $fields = [
     <div>
         <p class="eyebrow">Detail data</p>
         <h1><?= e((string) ($pelanggan['nama'] ?? 'Pelanggan')) ?></h1>
-        <p class="muted">ID <?= e((string) ($pelanggan['id_pelanggan'] ?? '')) ?> · <?= e((string) ($pelanggan['instansi_id'] ?? '')) ?></p>
+        <p class="muted">ID <?= e((string) ($pelanggan['id_pelanggan'] ?? '')) ?> · <?= e((string) ($pelanggan['instansi_nama'] ?? '—')) ?></p>
     </div>
     <div class="toolbar">
         <a class="btn btn-secondary" href="/pelanggan">Kembali</a>

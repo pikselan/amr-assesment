@@ -58,7 +58,8 @@ final class Auth
              FROM users u
              LEFT JOIN roles r ON r.id = u.role_id
              LEFT JOIN instansi i ON i.id = u.instansi_id
-             WHERE u.id = :id AND u.status = \'aktif\'',
+             WHERE u.id = :id AND u.status = \'aktif\'
+               AND (u.instansi_id IS NULL OR i.status = \'aktif\')',
             [':id' => $userId]
         );
 

@@ -1,7 +1,7 @@
 # Progress — AMR dan Assesment Lisna
 
 > Cabang: `arena/29ec760a-amr-assesment` (base: `eaf7c18a7169e60cd55c79c5db9b1e83e6c428dd`)
-> Update terakhir: batch 4–5 — form kegiatan multi-bagian + upload/GPS, serta API v1 inti (login token, pelanggan, kegiatan, foto, export).
+> Update terakhir: batch 6 — finalisasi, audit keamanan/keseragaman, dan hardening response API; patch pascainisiasi ditulis ke seluruh controller web.
 
 ## Status ringkas
 
@@ -18,6 +18,7 @@
 | Modul pelanggan (CRUD + import/export) | Selesai — batch 3 |
 | Modul kegiatan + upload | Selesai — batch 4 |
 | API v1 (selain health) | Inti selesai — batch 5; sync belum |
+| Hardening batch 6 (CSRF, validasi, response, audit keamanan) | Selesai — di bawah |
 | Konsolidasi database legacy | Belum — fase berikutnya (desain di `docs/legacy-consolidation.md`) |
 
 ## Yang dibangun pada batch 1
@@ -156,6 +157,50 @@
 - Navbar ditambah link “Kegiatan” yang dibatasi `has_permission('kegiatan.view')`.
 - `app.css` sudah menyediakan `photo-grid`, `photo-slot`, dan `remove-photo`; `app.js` menyediakan preview file, hapus file, dan tombol GPS.
 
+## Yang dibangun pada batch 6
+
+### Audit keamanan seluruh aplikasi
+
+- Daftar skrip pengecek statis: parser tree-sitter PHP, enumerasi rute vs handler, pemeriksaan urutan rute statis/dinamis, dan pemeriksaan CSRF pada seluruh rute HTML POST/PUT/DELETE.
+- Tidak ditemukan `eval`, `system`, `shell_exec`, atau eksekusi perintah dari input; `file_get_contents` hanya untuk `php://input` dan baca file SQL; sink client-side terpusat di `app.js`.
+- Tidak ditemukan penyimpanan password/token plaintext; plaintext token hanya dikirim sekali lewat response login/refresh.
+
+### Perbaikan batch 6 (belum tercantum di batch sebelumnya)
+
+- **CSRF web:** 14 handler POST/PUT/DELETE pada `PelangganController`, `KegiatanController`, `InstansiController`, `SubsistemController`, `UserController` kini memanggil `Csrf::verify()` sebelum memproses; pengujian otomatis menemukan 0 rute HTML yang kehilangan perlindungan.
+- **Validasi konsisten:** `data_sesudah` dan `data_box` dibatasi `max:255`; `kondisi_sr` `max:100`; `provider` pelanggan/API dibatasi `max:40`; `status` pada PATCH pelanggan tidak lagi menerima `null`.
+- **PATCH pelanggan:** `ApiCustomerController` hanya memproses field yang benar-benar hadir; `PelangganController` me-merge field form dengan baris yang ada sehingga field yang tidak diisi tetap dipertahankan. `nama` wajib secara eksplisit saat create, bukan implisit dari baris kosong.
+- **Import pelanggan:** pesan kegagalan baris tidak lagi menyebut pesan/exception PDO internal; kegagalan fatal impor (web maupun API) mengembalikan pesan generik, detailnya hanya ke log.
+- **Respons API:** `Response::error()` menyertakan `details` hanya pada 422; `Response::json()` menangkap `JsonException` dan tetap mengembalikan payload error dengan status yang benar.
+- **Nama pelanggan via API:** `nama` kosong (termasuk `""`) pada create kini ditolak 422 secara eksplisit, bukan disimpan sebagai NULL.
+- **Foto kegiatan:** urutan upload pada API diperbaiki — baris dimutakhirkan dulu, lalu file lama dihapus setelah UPDATE berhasil; kegagalan UPDATE membersihkan file baru. Kegagalan attachment hanya dicatat log dan tidak memicu rollback transaksi.
+- **Transaksi kegiatan:** `petugas_id` memakai id petugas terselesaikan bila tersedia dan fallback ke payload bila kosong; `subsistem_id` dipertahankan pada partial update.
+- **Scope:** `SubsistemController` menolak pilihan instansi kosong untuk role non-superadmin (403); `ApiAuth::instansiId()` melempar 403 bila akun tidak memiliki instansi. Login web dan autentikasi token API kini menolak akun yang instansinya nonaktif (`status='aktif'` pada JOIN instansi).
+- **Redirect:** `AuthController::show()` menolak redirect yang diawali `//` atau `\` agar tidak memungkinkan open redirect.
+- **Batasan payload:** body JSON melebihi 1 MB kini mengembalikan 413 `PAYLOAD_TOO_LARGE`.
+- **Validasi tanggal:** `Validator::datetime()` memakai regex ketat plus round-trip `format()`; parser warning/error tidak lagi diterima.
+- **Respons:** `Response::error()` menyertakan `details` hanya untuk 422; `Response::json()` menangkap `JsonException` dan mengembalikan payload error dengan status yang benar.
+- **Kirim teks:** `ExportService` menambahkan prefix apostrof pada sel yang diawali `=`, `+`, atau `@` untuk mencegah formula injection saat dibuka di spreadsheet.
+- **Guard tool:** `tools/install.php`, `verify_install.php`, `create_admin.php`, dan `health.php` menolak akses non-CLI dengan 403.
+- **File:** `.gitignore` menambah `.env`/`.env.*` (kecuali `.env.example`), `storage/`, `*.log`, dan `public/uploads/*` (kecuali `.gitkeep`).
+
+### Catatan residual (statis, belum diperbaiki)
+
+- `bootstrap.php` menetapkan `error_reporting(E_ALL)` dan handler error global; warning/notice/deprecation dapat naik menjadi exception 500. Disarankan mempersempit ke `E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED` sebelum rilis.
+- `Auth::isLockedOut()` menghitung percobaan gagal per alamat IP untuk semua akun pada kueri yang sama; pada jaringan NAT/office dapat memicu lockout massal, dan penyerang dapat memblokir akun target (DoS akun).
+- `Auth::user()` hanya memeriksa `u.status='aktif'`; awal batch 6 akun pengguna instansi nonaktif masih bisa masuk. Batch 6 menambah klausa `i.status='aktif'` (kondisi `u.instansi_id IS NULL OR ...`) sehingga akun tersebut otomatis tidak lagi diautentikasi.
+- `ApiAuth::enforceRateLimit()` menyisipkan satu baris per `{token_id, window_start}` setiap menit tanpa pembersihan; tabel `api_rate_limits` tumbuh tanpa batas.
+- `refresh()` menghapus token lama sebelum `issueTokens()`; jika pembuatan token baru gagal, sesi perangkat hilang. `issueTokens()` juga mengganti `scopes` dengan nilai hardcoded tiap refresh.
+- `ApiAuthController::login()` dan `/refresh` tidak melewati `api_rate_limits` (hanya `authenticate()` memanggil `enforceRateLimit`); perlindungan brute-force bergantung pada `login_attempts`.
+- `Auth::attempt()` tetap aman enumerasi lewat dummy hash; pesan 401 login seragam.
+- `Response::error()` tetap menyertakan `details` pada 422 (dirancang); pada status lain detail tidak dipakai.
+- `Router` masih mengembalikan 404 untuk metode salah (tidak ada 405 eksplisit); `{id}` tidak cocok nilai kosong.
+- `Validator::validate()` tetap melewati field yang tidak hadir (kompensasi di controller), berhenti pada aturan pertama yang gagal, dan rule tak dikenal tidak menimbulkan error. `min`/`max` membandingkan float.
+- `Pagination::links()` pada halaman 1 menghasilkan URL tanpa query filter (`baseQuery` hilang).
+- `CsvReader` header duplikat dipetakan last-wins; baris dengan jumlah field berbeda dari header tidak divalidasi.
+- `Logger` menulis log JSON append tanpa rotasi atau batas ukuran; perlu kebijakan rotasi sebelum produksi.
+- `Audit`: kegagalan menulis audit hanya dicatat log; operasi utama tetap dianggap berhasil.
+
 ## Verifikasi yang dilakukan
 
 1. **SQL parse:** `sqlfluff parse --dialect mysql` pada `db/schema.sql` dan `db/seed.sql` selesai tanpa error sintaks; 21 `create_table_statement` di schema.
@@ -166,9 +211,14 @@
 6. **Batch 3:** seluruh 57 file PHP diparse ulang setelah modul baru ditambahkan; tetap 0 node `ERROR`/missing. Pemeriksaan manual: mode `insert` pada `PelangganImport` melewati baris yang sudah ada, sedangkan mode `upsert` tetap memperbarui; rute `/master/*` tidak bertabrakan dengan `/instansi`.
 7. **Batch 4:** 67 file PHP diparse ulang; 0 node `ERROR`/missing. Pemeriksaan manual: rute `/kegiatan/export` dan `/kegiatan/{id}` tidak bertabrakan karena rute statis diregistrasi lebih dulu; foto memakai `UploadService` dan `file_attachments`.
 8. **Batch 5:** 67 file PHP tetap ter-parse. Pemeriksaan manual: `ApiAuth` memakai `api_tokens` + `users`; endpoint statis (`customers/export`, `customers/import`, `activities/export`, `activities/{id}/photos`) diregistrasi sebelum pola `{id}` untuk menghindari kecocokan salah.
+9. **Batch 6 — CSRF:** pengujian otomatis menelusuri semua rute POST/PUT/DELETE pada `routes.php` dan memastikan handler memanggil `Csrf::verify()`; hasil 0 celah pada 14 handler web.
+10. **Batch 6 — tree-sitter:** 67 file PHP (src, public, tools, templates) diparse ulang setelah patch; 0 node `ERROR`/missing.
+11. **Batch 6 — rute:** 68 rute terdaftar; setiap rute memiliki handler yang relevan, tidak ada duplikat metode+path, dan tidak ada pola dinamis yang mendahului rute statis.
+12. **Batch 6 — diff:** `git diff --check` bersih; tidak ada perubahan di luar konteks batch.
 
 ## Verifikasi yang belum dilakukan
 
+- Patch batch 6 (transaksi `KegiatanService`, format file CSV, aturan tanggal) hanya divalidasi lewat pembacaan kode; tidak ada eksekusi PHP/MySQL untuk memastikan perilaku runtime.
 - Belum ada runtime PHP/MySQL di sandbox untuk menjalankan installer, migrasi, atau smoke test web. Parse SQL dan PHP hanya memeriksa sintaksis, bukan perilaku runtime.
 - Belum ada uji integrasi dengan MariaDB sungguhan; `tools/verify_install.php` dirancang untuk dijalankan di host target setelah instalasi.
 - Belum ada uji upload file, CSRF, session, atau query prepared statement pada database live.
@@ -207,7 +257,8 @@
 3. Batch 3 (selesai): pelanggan (CRUD + import/export), CRUD user, dan master instansi/subsistem.
 4. Batch 4 (selesai): form kegiatan multi-bagian, upload foto, GPS, export rentang.
 5. Batch 5 (selesai): endpoint API v1 inti — login/token, pelanggan, kegiatan, foto, export.
-6. Fase berikutnya: sinkronisasi batch `/sync/push` dan `/sync/pull`, laporan dedikat, lalu tool konsolidasi legacy.
+6. Batch 6 (selesai): finalisasi, audit keamanan/keseragaman, verifikasi ulang, dan push ke repository.
+7. Fase berikutnya: sinkronisasi batch `/sync/push` dan `/sync/pull`, laporan dedikat, lalu tool konsolidasi legacy.
 
 ## Catatan teknis environment
 

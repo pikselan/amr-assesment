@@ -19,6 +19,8 @@ final class Request
     private string $path;
     private string $requestId;
 
+    private const MAX_JSON_BYTES = 1048576; // 1 MB
+
     public function __construct()
     {
         $this->get = $_GET;
@@ -106,6 +108,9 @@ final class Request
         $raw = file_get_contents('php://input');
         if ($raw === false || trim($raw) === '') {
             return [];
+        }
+        if (strlen($raw) > self::MAX_JSON_BYTES) {
+            throw new HttpException(413, 'PAYLOAD_TOO_LARGE', 'Body JSON terlalu besar (maksimal 1 MB).');
         }
         $data = json_decode($raw, true);
         if (!is_array($data)) {

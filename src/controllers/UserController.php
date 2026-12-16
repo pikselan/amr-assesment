@@ -85,6 +85,7 @@ final class UserController
 
     public function store(Request $request): Response
     {
+        Csrf::verify($request->input('csrf_token'));
         Auth::requirePermission('user.create');
         $data = $this->validated($request, true);
         $allowed = $this->allowedRoles();
@@ -133,6 +134,7 @@ final class UserController
 
     public function update(Request $request, string $id): Response
     {
+        Csrf::verify($request->input('csrf_token'));
         Auth::requirePermission('user.update');
         $user = $this->find((int) $id);
         if ((int) $user['id'] === Auth::user_id()) {
@@ -175,6 +177,7 @@ final class UserController
 
     public function destroy(Request $request, string $id): Response
     {
+        Csrf::verify($request->input('csrf_token'));
         Auth::requirePermission('user.delete');
         $user = $this->find((int) $id);
         if ((int) $user['id'] === Auth::user_id()) {

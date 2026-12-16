@@ -49,6 +49,7 @@ final class InstansiController
 
     public function store(Request $request): Response
     {
+        Csrf::verify($request->input('csrf_token'));
         Auth::requirePermission('instansi.create');
         $data = $this->validated($request);
         if ($this->exists($data['kode'])) {
@@ -92,6 +93,7 @@ final class InstansiController
 
     public function update(Request $request, string $id): Response
     {
+        Csrf::verify($request->input('csrf_token'));
         Auth::requirePermission('instansi.update');
         $instansi = $this->find((int) $id);
         $data = $this->validated($request);
@@ -113,6 +115,7 @@ final class InstansiController
 
     public function destroy(Request $request, string $id): Response
     {
+        Csrf::verify($request->input('csrf_token'));
         Auth::requirePermission('instansi.delete');
         $instansi = $this->find((int) $id);
         Database::execute('UPDATE instansi SET status = :status, updated_at = :now WHERE id = :id', [

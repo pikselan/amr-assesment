@@ -104,11 +104,10 @@ final class Response
             $headers = $exception->status === 401 ? ['WWW-Authenticate' => 'Bearer'] : [];
             return self::json([
                 'success' => false,
-                'error' => [
+                'error' => array_merge([
                     'code' => $exception->errorCode,
                     'message' => $exception->getMessage(),
-                    'details' => $exception->details,
-                ],
+                ], $exception->status === 422 ? ['details' => $exception->details] : []),
             ], $exception->status, $headers);
         }
         $debug = (bool) Config::get('app.debug', false) || $exception->status === 422;

@@ -13,6 +13,11 @@ use PDOException;
 use RuntimeException;
 use Throwable;
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('Script ini hanya dapat dijalankan melalui CLI.');
+}
+
 require dirname(__DIR__) . '/src/bootstrap.php';
 
 /**

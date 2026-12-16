@@ -10,6 +10,7 @@ use App\Http\Response;
 use App\Lib\Audit;
 use App\Lib\Auth;
 use App\Lib\Config;
+use App\Lib\Csrf;
 use App\Lib\ExportService;
 use App\Lib\KegiatanService;
 use App\Lib\Logger;
@@ -232,6 +233,7 @@ final class KegiatanController
 
     public function store(Request $request): Response
     {
+        Csrf::verify($request->input('csrf_token'));
         Auth::requirePermission('kegiatan.create');
         $data = $this->validated($request);
         $instansiId = $this->instansiForWrite($request, $data['instansi_id'] ?? null);
@@ -287,6 +289,7 @@ final class KegiatanController
 
     public function update(Request $request, string $id): Response
     {
+        Csrf::verify($request->input('csrf_token'));
         Auth::requirePermission('kegiatan.update');
         $row = KegiatanService::find((int) $id);
         if ($row === null) {
@@ -304,6 +307,7 @@ final class KegiatanController
 
     public function destroy(Request $request, string $id): Response
     {
+        Csrf::verify($request->input('csrf_token'));
         Auth::requirePermission('kegiatan.delete');
         $row = KegiatanService::find((int) $id);
         if ($row === null) {
@@ -544,7 +548,7 @@ final class KegiatanController
             'koordinat' => ['nullable', 'string', 'max:500'],
             'kondisi_box' => ['nullable', 'string', 'max:255'],
             'kondisi_meter' => ['nullable', 'string', 'max:255'],
-            'kondisi_sr' => ['nullable', 'string', 'max:255'],
+            'kondisi_sr' => ['nullable', 'string', 'max:100'],
             'shuntrip' => ['nullable', 'string', 'max:255'],
             'pembatas' => ['nullable', 'string', 'max:255'],
             'merek_pembatas' => ['nullable', 'string', 'max:80'],
@@ -573,8 +577,8 @@ final class KegiatanController
             'modem' => ['nullable', 'string', 'max:255'],
             'peruntukan' => ['nullable', 'string'],
             'kesimpulan' => ['nullable', 'string'],
-            'data_sesudah' => ['nullable', 'string'],
-            'data_box' => ['nullable', 'string'],
+            'data_sesudah' => ['nullable', 'string', 'max:255'],
+            'data_box' => ['nullable', 'string', 'max:255'],
             'pergantian_modem' => ['boolean'],
             'nomor_modem_baru' => ['nullable', 'string', 'max:60'],
             'merk_modem_baru' => ['nullable', 'string', 'max:80'],

@@ -10,6 +10,7 @@ use App\Http\Response;
 use App\Lib\Audit;
 use App\Lib\Auth;
 use App\Lib\Config;
+use App\Lib\Csrf;
 use App\Lib\ExportService;
 use App\Lib\Pagination;
 use App\Lib\Logger;
@@ -112,6 +113,7 @@ final class PelangganController
 
     public function store(Request $request): Response
     {
+        Csrf::verify($request->input('csrf_token'));
         Auth::requirePermission('pelanggan.create');
         $data = $this->validated($request);
         $instansiId = $this->instansiForWrite($request, $request->input('instansi_id'));
@@ -179,6 +181,7 @@ final class PelangganController
 
     public function update(Request $request, string $id): Response
     {
+        Csrf::verify($request->input('csrf_token'));
         Auth::requirePermission('pelanggan.update');
         $pelanggan = $this->find((int) $id);
         $data = $this->validated($request);
@@ -208,6 +211,7 @@ final class PelangganController
 
     public function destroy(Request $request, string $id): Response
     {
+        Csrf::verify($request->input('csrf_token'));
         Auth::requirePermission('pelanggan.delete');
         $pelanggan = $this->find((int) $id);
         Database::execute('UPDATE pelanggan SET deleted_at = :now, updated_by = :actor WHERE id = :id', [
@@ -230,6 +234,7 @@ final class PelangganController
                 'instansi' => Auth::instansi(),
             ]);
         }
+        Csrf::verify($request->input('csrf_token'));
 
         $file = $request->file('file');
         if ($file === null || !$file->isValid()) {
@@ -259,7 +264,7 @@ final class PelangganController
             $result = PelangganImport::import($file->tmpName, $instansiId, Auth::user_id() ?? 0, $mode);
         } catch (Throwable $exception) {
             Logger::error('Impor pelanggan gagal.', ['message' => $exception->getMessage()]);
-            flash('error', $exception->getMessage());
+            flash('error', 'Impor pelanggan gagal. Lihat log aplikasi untuk detail.');
             return Response::redirect('/pelanggan/import');
         }
 
@@ -334,7 +339,10 @@ final class PelangganController
      */
     private function find(int $id): array
     {
-        $row = Database::fetchOne('SELECT * FROM pelanggan WHERE id = :id AND deleted_at IS NULL', [':id' => $id]);
+        $row = Database::fetchOne(
+            'SELECT p.*, i.nama AS instansi_nama FROM pelanggan p LEFT JOIN instansi i ON i.id = p.instansi_id WHERE p.id = :id AND p.deleted_at IS NULL LIMIT 1',
+            [':id' => $id]
+        );
         if ($row === null) {
             throw new HttpException(404, 'NOT_FOUND', 'Pelanggan tidak ditemukan.');
         }
@@ -382,7 +390,7 @@ final class PelangganController
             'merk_modem' => ['nullable', 'string', 'max:80'],
             'type_modem' => ['nullable', 'string', 'max:80'],
             'gsm' => ['nullable', 'string', 'max:40'],
-            'provider' => ['nullable', 'string', 'max:60'],
+            'provider' => ['nullable', 'string', 'max:40'],
             'berkas' => ['nullable', 'string', 'max:500'],
             'nomor_box' => ['nullable', 'string', 'max:60'],
             'nomor_urut' => ['nullable', 'string', 'max:60'],

@@ -28,7 +28,7 @@ final class AuthController
         }
         $rawRedirect = $request->input('redirect', '');
         $redirect = is_string($rawRedirect) ? $rawRedirect : '';
-        if ($redirect === '' || $redirect[0] !== '/' || str_starts_with($redirect, '//')) {
+        if ($redirect === '' || $redirect[0] !== '/' || str_starts_with($redirect, '//') || str_contains($redirect, '\\')) {
             $redirect = '';
         }
         return Response::view('login', [

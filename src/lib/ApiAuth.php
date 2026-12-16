@@ -34,6 +34,7 @@ final class ApiAuth
                AND t.revoked_at IS NULL
                AND t.expires_at > NOW()
                AND u.status = \'aktif\'
+               AND (u.instansi_id IS NULL OR i.status = \'aktif\')
              LIMIT 1',
             [':hash' => $hash]
         );
@@ -126,7 +127,10 @@ final class ApiAuth
             return null;
         }
         $id = (int) ($user['instansi_id'] ?? 0);
-        return $id > 0 ? $id : null;
+        if ($id <= 0) {
+            throw new HttpException(403, 'FORBIDDEN', 'Instansi Anda belum ditentukan.');
+        }
+        return $id;
     }
 
     /**
@@ -147,7 +151,11 @@ final class ApiAuth
             if ($current > 0) {
                 return $current;
             }
-            return (int) Database::fetchValue('SELECT MIN(id) FROM instansi WHERE status = \'aktif\'');
+            $fallback = (int) Database::fetchValue('SELECT MIN(id) FROM instansi WHERE status = \'aktif\'');
+            if ($fallback <= 0) {
+                throw new HttpException(404, 'INSTANSI_NOT_FOUND', 'Tidak ada instansi aktif.');
+            }
+            return $fallback;
         }
         $id = (int) ($user['instansi_id'] ?? 0);
         if ($id <= 0) {

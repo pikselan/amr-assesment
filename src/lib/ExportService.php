@@ -184,6 +184,11 @@ final class ExportService
         foreach ($values as $value) {
             $cell = $value === null ? '' : (string) $value;
             $cell = str_replace(["\r", "\n"], ' ', $cell);
+            // Cegah formula injection saat CSV dibuka di Excel/Sheets.
+            // Tanda hubung awal aman dibiarkan agar nilai negatif tetap numerik.
+            if ($cell !== '' && in_array($cell[0], ['=', '+', '@'], true)) {
+                $cell = "'" . $cell;
+            }
             if ($cell === '' || strpbrk($cell, $delimiter . '"') === false) {
                 $cells[] = $cell;
                 continue;

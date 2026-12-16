@@ -248,7 +248,7 @@ Prinsip:
 - Autentikasi Bearer token; token access 24 jam, refresh 30 hari (konfigurasi di `settings`).
 - Token disimpan sebagai hash SHA-256; plaintext hanya dikirim sekali saat login/refresh.
 - Status code eksplisit: 200/201/204, 400, 401, 403, 404, 409, 413, 415, 422, 429, 500.
-- Envelope error: `{success:false,error:{code,message,details}}`; sukses: `{success:true,data:...}` (kecuali 204).
+- Envelope error: `{success:false,error:{code,message,details?}}` (details hanya pada 422); sukses: `{success:true,data:...}` (kecuali 204).
 - Scope instansi diperiksa server-side; token milik user admin/staff/petugas hanya mengakses instansinya.
 - Endpoint inti (rencana): login/refresh/logout, list instansi/subsistem, CRUD pelanggan, import/export pelanggan, CRUD kegiatan, upload foto, export kegiatan rentang, sinkronisasi batch untuk mode offline.
 
@@ -278,7 +278,7 @@ Dokumen kontrak lengkap — termasuk contoh request/response dan aturan validasi
 | 6 | Konsolidasi legacy | Tool migrasi, pemetaan ID, salin file, verifikasi, rollback | Belum |
 | 7 | Hardening & deployment | Test end-to-end, backup/restore, hardening, deployment guide | Belum |
 
-Setiap batch dihentikan untuk konfirmasi user. Batch berikutnya tidak dimulai sebelum ringkasan batch sebelumnya disetujui.
+Setiap batch tetap diakhiri ringkasan dan pembaruan dokumen. Pengecekan batch 6 (finalisasi, audit keamanan, verifikasi ulang) selesai dan batch tersebut sudah dikirim ke repository setelah disetujui; perubahan kecil pascainisiasi tetap di-commit langsung ke cabang yang sama.
 
 ## 14. Asumsi & pertanyaan terbuka
 

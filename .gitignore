@@ -1,0 +1,16 @@
+# Environment & runtime artifacts
+.env
+.env.*
+!.env.example
+
+# Application logs and generated exports
+storage/
+*.log
+
+# Uploaded files (keep the directory marker)
+public/uploads/*
+!public/uploads/.gitkeep
+
+# Local caches
+.phpunit.result.cache
+.phpunit.cache/

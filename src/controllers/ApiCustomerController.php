@@ -237,7 +237,7 @@ final class ApiCustomerController
             $result = PelangganImport::import($file->tmpName, $instansiId, (int) $user['id'], $mode);
         } catch (Throwable $exception) {
             Logger::error('Impor pelanggan API gagal.', ['message' => $exception->getMessage()]);
-            return ApiResponse::error('IMPORT_FAILED', $exception->getMessage(), [], 422);
+            return ApiResponse::error('IMPORT_FAILED', 'Impor pelanggan gagal. Lihat log aplikasi untuk detail.', [], 422);
         }
         Audit::log('pelanggan.import', ['entity_type' => 'pelanggan', 'new_values' => [
             'instansi_id' => $instansiId,
@@ -310,12 +310,18 @@ final class ApiCustomerController
     {
         $normalized = [];
         foreach (self::FIELDS as $field) {
-            $raw = $data[$field] ?? null;
+            if (!array_key_exists($field, $data)) {
+                continue;
+            }
+            $raw = $data[$field];
             $normalized[$field] = is_scalar($raw) && (string) $raw !== '' ? trim((string) $raw) : null;
+        }
+        if ($create && ($normalized['nama'] ?? null) === null) {
+            throw new HttpException(422, 'VALIDATION_ERROR', 'Nama pelanggan wajib diisi.', ['nama' => ['Nama pelanggan wajib diisi.']]);
         }
         $rules = [
             'id_pelanggan' => ['nullable', 'string', 'max:100'],
-            'nama' => ['required', 'string', 'max:150'],
+            'nama' => ['nullable', 'string', 'max:150'],
             'alamat' => ['nullable', 'string'],
             'telepon' => ['nullable', 'string', 'max:40'],
             'tarif_daya' => ['nullable', 'string', 'max:30'],
@@ -327,13 +333,13 @@ final class ApiCustomerController
             'merk_modem' => ['nullable', 'string', 'max:80'],
             'type_modem' => ['nullable', 'string', 'max:80'],
             'gsm' => ['nullable', 'string', 'max:40'],
-            'provider' => ['nullable', 'string', 'max:60'],
+            'provider' => ['nullable', 'string', 'max:40'],
             'berkas' => ['nullable', 'string', 'max:500'],
             'nomor_box' => ['nullable', 'string', 'max:60'],
             'nomor_urut' => ['nullable', 'string', 'max:60'],
             'kode_box' => ['nullable', 'string', 'max:60'],
             'nomor_map' => ['nullable', 'string', 'max:60'],
-            'status' => ['nullable', 'in:aktif,nonaktif'],
+            'status' => ['in:aktif,nonaktif'],
             'instansi_id' => ['nullable', 'integer'],
         ];
         if ($create) {

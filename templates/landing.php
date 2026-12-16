@@ -51,7 +51,7 @@ $features = [
         <div class="hero-panel-row"><span>Model</span><strong>PHP native</strong></div>
         <div class="hero-panel-row"><span>Database</span><strong>MySQL / MariaDB</strong></div>
         <div class="hero-panel-row"><span>Akses</span><strong>Web + API v1</strong></div>
-        <div class="hero-panel-row"><span>Status</span><strong class="badge badge-warning">Fondasi batch 1</strong></div>
+        <div class="hero-panel-row"><span>Status</span><strong class="badge badge-success">Web + API v1 siap</strong></div>
     </div>
 </section>
 

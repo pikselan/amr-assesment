@@ -10,6 +10,7 @@ use App\Http\Response;
 use App\Lib\Audit;
 use App\Lib\Auth;
 use App\Lib\Config;
+use App\Lib\Csrf;
 use App\Lib\Validator;
 
 final class SubsistemController
@@ -26,6 +27,9 @@ final class SubsistemController
     {
         Auth::requirePermission('subsistem.view');
         $instansiId = Auth::instansiId();
+        if ($instansiId === null && !Auth::isSuperadmin()) {
+            throw new HttpException(403, 'FORBIDDEN', 'Instansi Anda belum ditentukan.');
+        }
         $rows = Database::fetchAll(
             'SELECT s.*, i.nama AS instansi_nama FROM subsistem s LEFT JOIN instansi i ON i.id = s.instansi_id'
             . ($instansiId === null ? '' : ' WHERE s.instansi_id = :iid') . ' ORDER BY s.instansi_id, s.urutan, s.nama',
@@ -55,6 +59,7 @@ final class SubsistemController
 
     public function store(Request $request): Response
     {
+        Csrf::verify($request->input('csrf_token'));
         Auth::requirePermission('subsistem.create');
         $data = $this->validated($request);
         $instansiId = $this->instansiForWrite($request, $data['instansi_id']);
@@ -96,6 +101,7 @@ final class SubsistemController
 
     public function update(Request $request, string $id): Response
     {
+        Csrf::verify($request->input('csrf_token'));
         Auth::requirePermission('subsistem.update');
         $subsistem = $this->find((int) $id);
         $data = $this->validated($request);
@@ -117,6 +123,7 @@ final class SubsistemController
 
     public function destroy(Request $request, string $id): Response
     {
+        Csrf::verify($request->input('csrf_token'));
         Auth::requirePermission('subsistem.delete');
         $subsistem = $this->find((int) $id);
         Database::execute('UPDATE subsistem SET status = :status, updated_at = :now WHERE id = :id', [

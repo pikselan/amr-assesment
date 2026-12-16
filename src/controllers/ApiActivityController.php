@@ -13,6 +13,7 @@ use App\Lib\Audit;
 use App\Lib\Config;
 use App\Lib\ExportService;
 use App\Lib\KegiatanService;
+use App\Lib\Logger;
 use App\Lib\UploadService;
 use App\Lib\Validator;
 
@@ -115,6 +116,11 @@ final class ApiActivityController
         if ($petugasId !== null) {
             $where[] = 'd.petugas_id = :petugas_id';
             $params[':petugas_id'] = $petugasId;
+        }
+        $noBa = is_string($query['no_ba'] ?? null) ? trim((string) $query['no_ba']) : '';
+        if ($noBa !== '') {
+            $where[] = 'd.no_ba LIKE :no_ba';
+            $params[':no_ba'] = '%' . $noBa . '%';
         }
         $from = is_string($query['from'] ?? null) ? trim((string) $query['from']) : '';
         if ($from !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) === 1) {
@@ -242,18 +248,30 @@ final class ApiActivityController
             return ApiResponse::error('UPLOAD_FAILED', $exception->getMessage(), [], 422);
         }
         $oldPath = (string) ($row[$field] ?? '');
+        try {
+            Database::execute('UPDATE data_kegiatans SET ' . $field . ' = :path, updated_at = :now WHERE id = :id', [
+                ':path' => $stored->storedPath,
+                ':now' => (new \DateTimeImmutable('now'))->format('Y-m-d H:i:s'),
+                ':id' => (int) $id,
+            ]);
+        } catch (Throwable $exception) {
+            try {
+                $uploads->delete($stored);
+            } catch (Throwable) {
+            }
+            throw $exception;
+        }
         if ($oldPath !== '' && $oldPath !== $stored->storedPath) {
             try {
                 $uploads->delete($oldPath);
             } catch (Throwable) {
             }
         }
-        Database::execute('UPDATE data_kegiatans SET ' . $field . ' = :path, updated_at = :now WHERE id = :id', [
-            ':path' => $stored->storedPath,
-            ':now' => (new \DateTimeImmutable('now'))->format('Y-m-d H:i:s'),
-            ':id' => (int) $id,
-        ]);
-        KegiatanService::attachPhoto($field, $stored, (int) $id, (int) $user['id']);
+        try {
+            KegiatanService::attachPhoto($field, $stored, (int) $id, (int) $user['id']);
+        } catch (Throwable $exception) {
+            Logger::error('Gagal mencatat attachment foto API.', ['entity_id' => (int) $id, 'message' => $exception->getMessage()]);
+        }
         return ApiResponse::success([
             'field' => $field,
             'path' => $stored->storedPath,
@@ -429,18 +447,25 @@ final class ApiActivityController
     {
         $normalized = [];
         foreach (self::FIELDS as $field) {
-            $raw = $data[$field] ?? null;
+            if (!array_key_exists($field, $data)) {
+                continue;
+            }
+            $raw = $data[$field];
             $normalized[$field] = is_scalar($raw) && (string) $raw !== '' ? trim((string) $raw) : null;
         }
 
-        if (is_string($normalized['jenis_kegiatan'] ?? null) && ctype_digit($normalized['jenis_kegiatan'])) {
+        if (array_key_exists('jenis_kegiatan', $normalized)
+            && is_string($normalized['jenis_kegiatan'])
+            && ctype_digit($normalized['jenis_kegiatan'])) {
             $normalized['kegiatan_id'] = (int) $normalized['jenis_kegiatan'];
             $normalized['jenis_kegiatan'] = null;
         }
-        if (is_string($normalized['tanggal_kegiatan'] ?? null)) {
+        if (array_key_exists('tanggal_kegiatan', $normalized) && is_string($normalized['tanggal_kegiatan'])) {
             $normalized['tanggal_kegiatan'] = str_replace('T', ' ', $normalized['tanggal_kegiatan']);
         }
-        $normalized['pergantian_modem'] = (int) filter_var($data['pergantian_modem'] ?? 0, FILTER_VALIDATE_BOOLEAN);
+        if (array_key_exists('pergantian_modem', $data)) {
+            $normalized['pergantian_modem'] = (int) filter_var($data['pergantian_modem'], FILTER_VALIDATE_BOOLEAN);
+        }
 
         if ($create) {
             if (($normalized['pelanggan_id'] ?? null) === null && ($normalized['id_pelanggan'] ?? null) === null) {
@@ -472,7 +497,7 @@ final class ApiActivityController
             'koordinat' => ['nullable', 'string', 'max:500'],
             'kondisi_box' => ['nullable', 'string', 'max:255'],
             'kondisi_meter' => ['nullable', 'string', 'max:255'],
-            'kondisi_sr' => ['nullable', 'string', 'max:255'],
+            'kondisi_sr' => ['nullable', 'string', 'max:100'],
             'shuntrip' => ['nullable', 'string', 'max:255'],
             'pembatas' => ['nullable', 'string', 'max:255'],
             'merek_pembatas' => ['nullable', 'string', 'max:80'],
@@ -501,8 +526,8 @@ final class ApiActivityController
             'modem' => ['nullable', 'string', 'max:255'],
             'peruntukan' => ['nullable', 'string'],
             'kesimpulan' => ['nullable', 'string'],
-            'data_sesudah' => ['nullable', 'string'],
-            'data_box' => ['nullable', 'string'],
+            'data_sesudah' => ['nullable', 'string', 'max:255'],
+            'data_box' => ['nullable', 'string', 'max:255'],
             'pergantian_modem' => ['boolean'],
             'nomor_modem_baru' => ['nullable', 'string', 'max:60'],
             'merk_modem_baru' => ['nullable', 'string', 'max:80'],

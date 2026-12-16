@@ -1,6 +1,6 @@
 # API v1 — Kontrak untuk Aplikasi Android
 
-> Status: endpoint inti batch 5 sudah diimplementasikan; sinkronisasi batch (`/sync/push`, `/sync/pull`) tetap menjadi fase berikutnya.
+> Status: endpoint inti batch 5 sudah diimplementasikan dan menjalani hardening pada batch 6 (PATCH parsial, CSRF web, batas body JSON, pembersihan file foto); sinkronisasi batch (`/sync/push`, `/sync/pull`) tetap menjadi fase berikutnya.
 
 ## 1. Konvensi umum
 
@@ -13,6 +13,7 @@
   X-Request-Id: <opsional, untuk tracing>
   ```
 - Request body JSON untuk operasi biasa; multipart/form-data untuk upload foto.
+- Body JSON dibatasi 1 MB; payload foto dibatasi 10 MB per file (lihat bagian upload).
 - Timestamp ISO-8601, misal `2026-08-01T00:34:04+07:00`; field tanggal legacy tetap `Y-m-d`.
 - Pagination: `page` (default 1), `per_page` (default 25, maksimum 100). Response meta:
   ```json
@@ -38,7 +39,7 @@
     }
   }
   ```
-  `details` kosong atau string jika tidak ada field-level.
+  `details` muncul pada `422` berisi petunjuk per-field (misal `{"no_ba": ["wajib diisi"]}`); pada status lain bidang ini dihilangkan.
 
 ## 2. Autentikasi
 
@@ -74,7 +75,7 @@ Respons sukses:
   }
 }
 ```
-Token plaintext hanya dikirim saat ini; database menyimpan hash.
+Token plaintext hanya dikirim saat ini; database menyimpan hash. Token pengguna yang instansinya dinonaktifkan (atau akun nonaktif) dikembalikan `401 UNAUTHENTICATED`; superadmin tanpa instansi tetap valid.
 
 ### `POST /api/v1/auth/refresh`
 
@@ -102,7 +103,7 @@ Semua endpoint memerlukan token dan cek scope instansi.
 
 - `GET /api/v1/customers`
   Query: `page`, `per_page`, `search`, `status`, `tarif`, `nomor_meter`.
-  Respons daftar pelanggan (tanpa alamat lengkap? tetap termasuk alamat).
+  Respons daftar pelanggan lengkap (termasuk alamat); untuk konsumsi ringan dapat memilih field via aplikasi klien.
 - `GET /api/v1/customers/{id}` — detail + ringkasan jumlah kegiatan.
 - `POST /api/v1/customers` — create. Payload:
   ```json
@@ -128,25 +129,26 @@ Semua endpoint memerlukan token dan cek scope instansi.
   }
   ```
   Respons `201` dengan resource.
-- `PATCH /api/v1/customers/{id}` — partial update; field kosong diabaikan (gunakan `null` untuk hapus).
-- `DELETE /api/v1/customers/{id}` — soft delete; respons `204`; menolak jika masih ada kegiatan aktif (atau hanya soft delete dengan peringatan).
-- `POST /api/v1/customers/import` — multipart `file` CSV; query `mode=upsert|replace` (default upsert); respons jumlah inserted/updated/skipped/error.
-- `GET /api/v1/customers/export` — CSV; query `scope=instansi|all` (superadmin), `include_instansi=1` opsional.
+- `PATCH /api/v1/customers/{id}` — partial update; hanya field yang dilewatkan yang diubah, field yang tidak ada dipertahankan. Gunakan `null` untuk menghapus nilai pada kolom nullable; `status` tidak boleh `null` (422). `nama` tidak wajib pada PATCH.
+- `DELETE /api/v1/customers/{id}` — soft delete; respons `204`; laporan historis yang sudah tertaut tetap dipertahankan. Endpoint tidak menghapus fisik pelanggan.
+- `POST /api/v1/customers/import` — multipart `file` CSV; query/body `mode=upsert|insert` (default `upsert`); respons jumlah inserted/updated/skipped/error. Pesan baris gagal tidak memuat detail SQL internal.
+- `GET /api/v1/customers/export` — CSV; query `instansi_id` opsional (superadmin dapat memilih instansi tertentu; tanpa query = semua instansi).
 
 ## 4. Endpoint kegiatan
 
 - `GET /api/v1/activities`
   Query: `page`, `per_page`, `from`, `to`, `pelanggan_id`, `jenis_kegiatan`, `petugas_id`, `no_ba`.
+  Superadmin dapat menambah `instansi_id`; role lain selalu dibatasi ke instansi miliknya.
 - `GET /api/v1/activities/{id}` — detail lengkap termasuk path foto.
 - `POST /api/v1/activities` — create. Body JSON + foto optional multipart. Kolom:
-  - wajib: `pelanggan_id`, `jenis_kegiatan`, `tanggal_kegiatan`;
+  - wajib: `pelanggan_id` (angka internal) **atau** `id_pelanggan` (string eksternal); `kegiatan_id` **atau** `jenis_kegiatan`; `tanggal_kegiatan`;
   - opsional: `no_ba`, `koordinat`, `petugas_id`, `kondisi_*`, `pembatas`, `arus_*`, `tegangan_*`, `wbp`, `lwbp1`, `lwbp2`, `total`, `kvarh`, `error_kwh`, `error_ct_r/s/t`, `input_tegangan`, `pintu_luar_atas/bawah`, `terminal_kwh`, `modem`, `peruntukan`, `kesimpulan`, `nomor_modem_baru`, `merk_modem_baru`, `type_modem_baru`, `provider_baru`, `gsm_baru`.
   - foto: `foto_kwh`, `foto_mcb`, `foto_box_app`, `foto_modem`, `foto_ba`, `foto_bangunan`, `foto_1`..`foto_4` (multipart).
-- `PATCH /api/v1/activities/{id}` — partial update; field foto baru menggantikan path lama.
+- `PATCH /api/v1/activities/{id}` — partial update; hanya field yang dilewatkan yang diubah. Field foto baru menggantikan path lama; file lama dihapus setelah update berhasil. Gunakan `null` pada kolom nullable untuk mengembalikan nilai kosong.
 - `DELETE /api/v1/activities/{id}` — soft delete; `204`.
 - `POST /api/v1/activities/{id}/photos` — upload satu foto dengan field name; response path baru.
 - `GET /api/v1/activities/{id}/photos` — daftar path foto (tidak stream byte; URL bisa dibangun dari `/uploads/...`).
-- `GET /api/v1/activities/export` — CSV 64 kolom; query `from`, `to`, `instansi`; hanya admin/staff/petugas dengan scope.
+- `GET /api/v1/activities/export` — CSV 64 kolom; query `from`, `to`, `jenis_kegiatan`, `pelanggan_id`, `petugas_id`, `no_ba`, `instansi_id`; hanya role dengan `kegiatan.export`.
 - `GET /api/v1/activity-types` — daftar `kegiatans` aktif; digunakan untuk dropdown.
 - `GET /api/v1/staff` — daftar petugas/staff yang bisa dipilih (role petugas/staff, instansi sama).
 
@@ -197,7 +199,7 @@ Sinkronisasi tidak menggantikan validasi per-endpoint; setiap payload tetap mele
 | 403 | `FORBIDDEN` / `CSRF_TOKEN_INVALID` | Token valid tetapi tidak punya izin |
 | 404 | `NOT_FOUND` | Resource tidak ditemukan |
 | 409 | `CONFLICT` / `DUPLICATE` | Konflik unik atau status transisi |
-| 413 | `PAYLOAD_TOO_LARGE` | File/body melebihi batas |
+| 413 | `PAYLOAD_TOO_LARGE` | File/body melebihi batas (body JSON 1 MB, foto 10 MB, CSV impor 20 MB) |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Konten bukan JSON/multipart yang diizinkan |
 | 422 | `VALIDATION_ERROR` | Field tidak valid |
 | 429 | `RATE_LIMITED` | Melebihi kuota per menit |
@@ -212,7 +214,8 @@ Sinkronisasi tidak menggantikan validasi per-endpoint; setiap payload tetap mele
 - Rate limit default 120 request/menit per token; dapat dikonfigurasi.
 - Scope instansi diperiksa pada setiap endpoint; token petugas tidak dapat mengakses pelanggan/kegiatan instansi lain.
 - Validasi field memakai aturan yang sama dengan web; konten diseragamkan.
-- Upload: MIME whitelist, ukuran maksimum, nama file server-side, path relatif; tidak ada eksekusi file upload.
+- Upload: MIME whitelist (`image/jpeg`, `image/png`, `image/webp`), ukuran maksimum 10 MB, dimensi maksimum 8192 px, nama file server-side, path relatif; tidak ada eksekusi file upload. File lama pada kolom foto yang sama dihapus setelah update berhasil.
+- CSV export: sel BOM UTF-8, delimiter `;`; sel yang diawali `=`, `+`, atau `@` diawali apostrof untuk mencegah formula injection saat dibuka di spreadsheet.
 
 ## 8. Endpoint yang terimplementasi
 

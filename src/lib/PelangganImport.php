@@ -216,9 +216,11 @@ final class PelangganImport
                         $now,
                     ]);
                     $result['inserted']++;
-                } catch (\PDOException $e) {
+                } catch (\PDOException $exception) {
                     $result['skipped']++;
-                    $result['errors'][] = 'Baris ' . $line . ': ' . $e->getMessage();
+                    // Pesan PDO dapat menyertakan nama tabel/kolom; jangan
+                    // membocorkan detail internal ke respons API atau flash.
+                    $result['errors'][] = 'Baris ' . $line . ': data konflik atau tidak valid.';
                 }
             }
         });

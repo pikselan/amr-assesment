@@ -179,11 +179,16 @@ final class Validator
             return $date !== false && $date->format('Y-m-d') === $value;
         }
         if ($name === 'datetime') {
-            if (!preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?$/', (string) $value)) {
+            $normalized = str_replace('T', ' ', (string) $value);
+            if (!preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(?::\d{2})?$/', $normalized)) {
                 return false;
             }
-            $date = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', str_replace('T', ' ', (string) $value));
-            return $date !== false;
+            $date = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $normalized);
+            $errors = DateTimeImmutable::getLastErrors();
+            if ($date === false || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))) {
+                return false;
+            }
+            return $date->format('Y-m-d H:i:s') === str_pad($normalized, 19, '0', STR_PAD_RIGHT);
         }
         if ($name === 'same') {
             $other = $this->data[$parameter] ?? null;

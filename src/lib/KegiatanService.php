@@ -5,6 +5,7 @@ namespace App\Lib;
 
 use App\Database\Database;
 use App\Http\HttpException;
+use App\Lib\Logger;
 use App\Lib\UploadService;
 use App\Lib\UploadedFile;
 use Throwable;
@@ -104,16 +105,21 @@ final class KegiatanService
         $type = self::typeFor($data);
         $petugas = self::petugasFor($instansiId, $data['petugas_id'] ?? null, $actorId);
         $values = self::buildValues($data, $customer, $type, $petugas, $instansiId, $subsistemId);
+        $values['user_id'] = $actorId;
         $stored = self::storePhotos($photos, null, $uploads);
 
         try {
             $id = Database::insert(self::insertSql(), self::params($values));
-            self::attachPhotos($stored, $id, $actorId);
-            return $id;
         } catch (Throwable $exception) {
             self::removeStored($stored, $uploads);
             throw $exception;
         }
+        try {
+            self::attachPhotos($stored, $id, $actorId);
+        } catch (Throwable $exception) {
+            Logger::error('Gagal mencatat attachment foto kegiatan.', ['entity_id' => $id, 'message' => $exception->getMessage()]);
+        }
+        return $id;
     }
 
     public static function update(
@@ -150,13 +156,15 @@ final class KegiatanService
 
         $merged = array_merge($existing, $data);
         $merged['updated_at'] = (new \DateTimeImmutable('now'))->format('Y-m-d H:i:s');
+        $subsistemId = $subsistemId ?? ($existing['subsistem_id'] ?? null);
         $values = self::buildValues($merged, $customer, $type, $petugas, $instansiId, $subsistemId);
         $stored = self::storePhotos($photos, $id, $uploads);
+        $oldPaths = [];
 
         foreach ($stored as $field => $file) {
             $oldPath = self::clean($existing[$field] ?? null);
             if ($oldPath !== null && $oldPath !== $file->storedPath) {
-                self::removeStored([$oldPath], $uploads);
+                $oldPaths[] = $oldPath;
             }
             $values[$field] = $file->storedPath;
         }
@@ -173,10 +181,18 @@ final class KegiatanService
             }
             $params[':id'] = $id;
             Database::execute($sql, $params);
-            self::attachPhotos($stored, $id, $actorId);
         } catch (Throwable $exception) {
             self::removeStored($stored, $uploads);
             throw $exception;
+        }
+
+        foreach ($oldPaths as $oldPath) {
+            self::removeStored([$oldPath], $uploads);
+        }
+        try {
+            self::attachPhotos($stored, $id, $actorId);
+        } catch (Throwable $exception) {
+            Logger::error('Gagal mencatat attachment foto kegiatan.', ['entity_id' => $id, 'message' => $exception->getMessage()]);
         }
     }
 
@@ -196,9 +212,11 @@ final class KegiatanService
         $values = [
             'instansi_id' => $instansiId,
             'subsistem_id' => $subsistemId,
-            'petugas_id' => isset($data['petugas_id']) && $data['petugas_id'] !== null && $data['petugas_id'] !== ''
-                ? (int) $data['petugas_id']
-                : null,
+            'petugas_id' => $petugas !== null && !empty($petugas['id'])
+                ? (int) $petugas['id']
+                : (isset($data['petugas_id']) && $data['petugas_id'] !== null && $data['petugas_id'] !== ''
+                    ? (int) $data['petugas_id']
+                    : null),
             'pelanggan_id' => (int) $customer['id'],
             'id_pelanggan' => $customer['id_pelanggan'] ?? null,
             'no_ba' => self::clean($data['no_ba'] ?? null),
@@ -452,7 +470,7 @@ final class KegiatanService
 
     private static function insertSql(): string
     {
-        return 'INSERT INTO data_kegiatans (instansi_id, subsistem_id, petugas_id, pelanggan_id, id_pelanggan,
+        return 'INSERT INTO data_kegiatans (instansi_id, subsistem_id, petugas_id, user_id, pelanggan_id, id_pelanggan,
                 no_ba, kegiatan_id, jenis_kegiatan, tanggal_kegiatan, data_sesudah, koordinat,
                 kondisi_box, kondisi_meter, shuntrip, pembatas, merek_pembatas, arus_pembatas,
                 ratio_ct, cosphi, arus_r, arus_s, arus_t, tegangan_r, tegangan_s, tegangan_t,
@@ -463,7 +481,7 @@ final class KegiatanService
                 gsm_baru, provider_baru, telepon_pelanggan, nama, alamat, nomor_meter, merk_meter,
                 type_meter, gsm, provider, nomor_modem, merk_modem, type_modem, tarif_daya, daya,
                 petugas, pergantian_modem, created_at, updated_at)
-                VALUES (:instansi_id, :subsistem_id, :petugas_id, :pelanggan_id, :id_pelanggan,
+                VALUES (:instansi_id, :subsistem_id, :petugas_id, :user_id, :pelanggan_id, :id_pelanggan,
                 :no_ba, :kegiatan_id, :jenis_kegiatan, :tanggal_kegiatan, :data_sesudah, :koordinat,
                 :kondisi_box, :kondisi_meter, :shuntrip, :pembatas, :merek_pembatas, :arus_pembatas,
                 :ratio_ct, :cosphi, :arus_r, :arus_s, :arus_t, :tegangan_r, :tegangan_s, :tegangan_t,
