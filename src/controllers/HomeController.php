@@ -64,7 +64,8 @@ final class HomeController
             'SELECT k.jenis AS label, COUNT(*) AS jumlah
              FROM data_kegiatans d JOIN kegiatans k ON k.id = d.kegiatan_id
              WHERE d.instansi_id = :iid AND d.deleted_at IS NULL
-             GROUP BY k.jenis ORDER BY jumlah DESC, k.jenis'
+             GROUP BY k.jenis ORDER BY jumlah DESC, k.jenis',
+            [':iid' => $instansiId]
         );
         foreach ($perJenis as &$row) {
             $row['jumlah'] = (int) $row['jumlah'];
@@ -75,7 +76,8 @@ final class HomeController
             'SELECT u.name AS label, COUNT(*) AS jumlah
              FROM data_kegiatans d JOIN users u ON u.id = d.petugas_id
              WHERE d.instansi_id = :iid AND d.deleted_at IS NULL
-             GROUP BY u.name ORDER BY jumlah DESC, u.name'
+             GROUP BY u.name ORDER BY jumlah DESC, u.name',
+            [':iid' => $instansiId]
         );
         foreach ($perPetugas as &$row) {
             $row['jumlah'] = (int) $row['jumlah'];
