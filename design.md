@@ -273,8 +273,8 @@ Dokumen kontrak lengkap — termasuk contoh request/response dan aturan validasi
 | 1 | Fondasi & skema | Struktur project, skema tunggal, seed, installer, health, landing, dokumentasi | **Selesai (dokumen ini)** |
 | 2 | Autentikasi & RBAC | Login, logout, session, CSRF enforcement, middleware role/scope, halaman pilih instansi/subsistem, dashboard | **Selesai (lihat `progress.md`)** |
 | 3 | Master instansi/subsistem, user & pelanggan | CRUD master, CRUD user, CRUD pelanggan + import/export CSV | **Selesai (lihat `progress.md`)** |
-| 4 | Kegiatan | Form multi-bagian, upload foto, GPS, CRUD, export rentang | Belum |
-| 5 | Laporan & API v1 | Ringkasan, endpoint JSON, upload API | Belum |
+| 4 | Kegiatan | Form multi-bagian, upload foto, GPS, CRUD, export rentang | **Selesai (lihat `progress.md`)** |
+| 5 | API v1 inti | Login/token, pelanggan, kegiatan, foto, export JSON/CSV | **Selesai (lihat `progress.md`); sync & laporan mendalam belum** |
 | 6 | Konsolidasi legacy | Tool migrasi, pemetaan ID, salin file, verifikasi, rollback | Belum |
 | 7 | Hardening & deployment | Test end-to-end, backup/restore, hardening, deployment guide | Belum |
 

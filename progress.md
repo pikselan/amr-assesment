@@ -1,7 +1,7 @@
 # Progress — AMR dan Assesment Lisna
 
 > Cabang: `arena/29ec760a-amr-assesment` (base: `eaf7c18a7169e60cd55c79c5db9b1e83e6c428dd`)
-> Update terakhir: batch 3 — CRUD pelanggan + import/export CSV, CRUD user, dan master instansi/subsistem.
+> Update terakhir: batch 4–5 — form kegiatan multi-bagian + upload/GPS, serta API v1 inti (login token, pelanggan, kegiatan, foto, export).
 
 ## Status ringkas
 
@@ -16,9 +16,9 @@
 | Landing page publik | Selesai |
 | Login / RBAC | Selesai — batch 2 |
 | Modul pelanggan (CRUD + import/export) | Selesai — batch 3 |
-| Modul kegiatan + upload | Belum — batch 5 (rencananya) |
-| API v1 (selain health) | Belum — batch 6 (rencananya) |
-| Konsolidasi database legacy | Belum — batch 6 (desain di `docs/legacy-consolidation.md`) |
+| Modul kegiatan + upload | Selesai — batch 4 |
+| API v1 (selain health) | Inti selesai — batch 5; sync belum |
+| Konsolidasi database legacy | Belum — fase berikutnya (desain di `docs/legacy-consolidation.md`) |
 
 ## Yang dibangun pada batch 1
 
@@ -127,6 +127,35 @@
 - Navbar kondisional menurut permission (`pelanggan.view`, `instansi.view`, `subsistem.view`, `user.view`).
 - `templates/layout.php` ditambahkan link master/pelanggan/user tanpa membuka akses untuk role yang tidak mempunyai permission.
 
+## Yang dibangun pada batch 4
+
+### Kegiatan
+
+- `src/controllers/KegiatanController.php` — index dengan filter tanggal/jenis/petugas/pelanggan, form multi-bagian, detail, edit, soft delete, dan export CSV rentang.
+- `src/lib/KegiatanService.php` — inti berbagi web/API: resolusi pelanggan, jenis kegiatan, petugas, penyimpanan foto, transaksi insert/update, dan snapshot data pelanggan.
+- `templates/kegiatan/index.php`, `form.php`, `show.php`.
+- Form mencakup bagian pelanggan & tanggal, GPS, kondisi box/meter/SR/shuntrip/pembatas, pengukuran tegangan/arus/kWh/error, pergantian modem, 10 kolom foto, dan catatan.
+- Foto disimpan `uploads/kegiatan/` dengan nama server-side; baris `file_attachments` mencatat metadata. Foto baru pada edit menggantikan path lama dan file lama dihapus.
+- Upload memvalidasi MIME, ukuran (10 MB), dan dimensi lewat `UploadService`; `.htaccess` di upload directory menolak eksekusi PHP.
+- GPS browser memakai `app.js` (`data-gps`); lokasi tetap opsional.
+
+## Yang dibangun pada batch 5
+
+### API v1
+
+- `src/lib/ApiAuth.php` — autentikasi `Authorization: Bearer`, hash SHA-256 token, refresh rotation, revoke, rate limit per menit, dan cek permission instansi.
+- `src/lib/ApiResponse.php` — envelope `success/data/meta` dan `success/error` standar.
+- `src/controllers/ApiAuthController.php` — `POST /auth/login`, `/auth/refresh`, `/auth/logout`, `GET /auth/me`, `GET /instances`.
+- `src/controllers/ApiCustomerController.php` — list/show/create/PATCH/soft-delete/import/export pelanggan.
+- `src/controllers/ApiActivityController.php` — list/show/create/PATCH/soft-delete kegiatan, upload foto terpisah, daftar foto, export CSV, jenis kegiatan, dan daftar staff/petugas.
+- Token dibuat dengan access token 24 jam dan refresh token 30 hari; plaintext hanya dikirim sekali, `api_tokens` menyimpan hash.
+- Endpoint sinkronisasi batch (`/sync/push`, `/sync/pull`) belum diimplementasikan dan tetap direncanakan.
+
+### Template dan navigasi
+
+- Navbar ditambah link “Kegiatan” yang dibatasi `has_permission('kegiatan.view')`.
+- `app.css` sudah menyediakan `photo-grid`, `photo-slot`, dan `remove-photo`; `app.js` menyediakan preview file, hapus file, dan tombol GPS.
+
 ## Verifikasi yang dilakukan
 
 1. **SQL parse:** `sqlfluff parse --dialect mysql` pada `db/schema.sql` dan `db/seed.sql` selesai tanpa error sintaks; 21 `create_table_statement` di schema.
@@ -135,6 +164,8 @@
 4. **Analisis CSV:** konfirmasi header 64/19/18 kolom, pembatas `;`, 772/352/19.298 baris data; diekstrak nilai dropdown utama (jenis kegiatan, tarif, kondisi, shuntrip, pembatas, pemakaian).
 5. **OCR screenshot:** 80 area teks berhasil dibaca; digunakan untuk memetakan bagian form dan field. Label tertentu masih memerlukan konfirmasi visual (lihat `docs/form-field-mapping.md`).
 6. **Batch 3:** seluruh 57 file PHP diparse ulang setelah modul baru ditambahkan; tetap 0 node `ERROR`/missing. Pemeriksaan manual: mode `insert` pada `PelangganImport` melewati baris yang sudah ada, sedangkan mode `upsert` tetap memperbarui; rute `/master/*` tidak bertabrakan dengan `/instansi`.
+7. **Batch 4:** 67 file PHP diparse ulang; 0 node `ERROR`/missing. Pemeriksaan manual: rute `/kegiatan/export` dan `/kegiatan/{id}` tidak bertabrakan karena rute statis diregistrasi lebih dulu; foto memakai `UploadService` dan `file_attachments`.
+8. **Batch 5:** 67 file PHP tetap ter-parse. Pemeriksaan manual: `ApiAuth` memakai `api_tokens` + `users`; endpoint statis (`customers/export`, `customers/import`, `activities/export`, `activities/{id}/photos`) diregistrasi sebelum pola `{id}` untuk menghindari kecocokan salah.
 
 ## Verifikasi yang belum dilakukan
 
@@ -144,7 +175,9 @@
 - Alur login/logout, pembatasan percobaan, permintaan permission, dan pemilihan instansi hanya divalidasi secara statis (parse tree-sitter); belum pernah dieksekusi karena sandbox tidak menyediakan PHP.
 - Ukuran/performa pada 19.298 baris import belum diuji (harus tetap berjalan dalam transaksi dan memory wajar).
 - Alur import `PelangganImport` belum dieksekusi pada MariaDB; pemetaan header, pembuatan ID `P-<instansi>-<counter>`, dan deteksi duplikat hanya divalidasi lewat pembacaan kode dan parse statis.
-- Modul master-data dan `UserController` belum diuji runtime; asumsi `Database::insert()` mengembalikan ID baru belum dikonfirmasi di environment target.
+- Modul master-data, `KegiatanController`, dan `ApiActivityController` belum diuji runtime; asumsi `Database::insert()` mengembalikan ID baru belum dikonfirmasi di environment target.
+- `ApiAuth` belum dieksekusi pada MariaDB; query token, rotasi refresh, dan `api_rate_limits` hanya divalidasi secara statis.
+- Upload foto dan validasi MIME/dimensi belum diuji pada file sungguhan karena sandbox tidak menyediakan PHP runtime.
 
 ## Keputusan desain yang diambil
 
@@ -172,9 +205,9 @@
 1. Konfirmasi review skema `db/schema.sql` dan pemetaan field `docs/form-field-mapping.md`.
 2. Batch 2 (selesai): login/logout, sesi, CSRF enforcement, RBAC + scope instansi, pemilihan instansi/subsistem, dashboard.
 3. Batch 3 (selesai): pelanggan (CRUD + import/export), CRUD user, dan master instansi/subsistem.
-4. Batch 4: form kegiatan multi-bagian, upload foto, GPS, export rentang.
-5. Batch 5: endpoint API v1 selain health.
-6. Batch 6: tool konsolidasi database legacy.
+4. Batch 4 (selesai): form kegiatan multi-bagian, upload foto, GPS, export rentang.
+5. Batch 5 (selesai): endpoint API v1 inti — login/token, pelanggan, kegiatan, foto, export.
+6. Fase berikutnya: sinkronisasi batch `/sync/push` dan `/sync/pull`, laporan dedikat, lalu tool konsolidasi legacy.
 
 ## Catatan teknis environment
 

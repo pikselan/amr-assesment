@@ -61,6 +61,12 @@ if (!function_exists('redirect_url')) {
         return \App\Lib\redirect_url($url);
     }
 }
+if (!function_exists('upload_url')) {
+    function upload_url(?string $path): string
+    {
+        return \App\Lib\upload_url($path);
+    }
+}
 
 if (!function_exists('config_get')) {
     function config_get(string $key, mixed $default = null): mixed

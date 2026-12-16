@@ -38,6 +38,7 @@ $flashes = $flashes ?? get_flashes();
             <?php if (is_logged_in()): ?>
                 <a href="/home" class="<?= e(($currentPage ?? '') === 'home' ? 'active' : '') ?>">Dashboard</a>
                 <?php if (has_permission('pelanggan.view')): ?><a href="/pelanggan">Pelanggan</a><?php endif; ?>
+                <?php if (has_permission('kegiatan.view')): ?><a href="/kegiatan">Kegiatan</a><?php endif; ?>
                 <?php if (has_permission('instansi.view')): ?><a href="/master/instansi">Master Instansi</a><?php endif; ?>
                 <?php if (has_permission('subsistem.view')): ?><a href="/master/subsistem">Subsistem</a><?php endif; ?>
                 <?php if (has_permission('user.view')): ?><a href="/user">Pengguna</a><?php endif; ?>

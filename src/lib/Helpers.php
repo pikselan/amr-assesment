@@ -87,3 +87,18 @@ function redirect_url(string $url): string
     }
     return '/' . ltrim($url, '/');
 }
+
+function upload_url(?string $path): string
+{
+    $path = str_replace('\\', '/', (string) ($path ?? ''));
+    if ($path === '') {
+        return '';
+    }
+    if (str_starts_with($path, '/')) {
+        return $path;
+    }
+    if (str_starts_with($path, 'uploads/')) {
+        return '/' . $path;
+    }
+    return '/uploads/' . ltrim($path, '/');
+}

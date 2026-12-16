@@ -1,6 +1,6 @@
 # API v1 — Kontrak untuk Aplikasi Android
 
-> Status: kontrak rancangan. Batch 1 hanya mengimplementasikan `GET /api/v1/health`; endpoint autentikasi dan data dijelaskan di sini untuk menjadi acuan batch 5.
+> Status: endpoint inti batch 5 sudah diimplementasikan; sinkronisasi batch (`/sync/push`, `/sync/pull`) tetap menjadi fase berikutnya.
 
 ## 1. Konvensi umum
 
@@ -219,8 +219,35 @@ Sinkronisasi tidak menggantikan validasi per-endpoint; setiap payload tetap mele
 | Method | Path | Autentikasi | Keterangan |
 |---|---|---|---|
 | GET | `/api/v1/health` | Tidak | Health check JSON; `success` false + HTTP 503 jika DB/tabel bermasalah |
+| POST | `/api/v1/auth/login` | Tidak | Login, menerima `email`, `password`, `subsistem_id` opsional; mengembalikan access/refresh token |
+| POST | `/api/v1/auth/refresh` | Refresh token | Rotasi token; refresh token lama dicabut |
+| POST | `/api/v1/auth/logout` | Access token | Mencabut access token; HTTP 204 |
+| GET | `/api/v1/auth/me` | Access token | Profil user, role, instansi, dan daftar permission |
+| GET | `/api/v1/instances` | Access token | Daftar instansi beserta subsistem yang dapat diakses |
+| GET | `/api/v1/activity-types` | Access token | Daftar `kegiatans` aktif (`kegiatan_jenis.view`) |
+| GET | `/api/v1/staff` | Access token | Daftar petugas/staff; opsional filter `instansi_id` |
+| GET | `/api/v1/customers` | Access token | Daftar pelanggan dengan `page`, `per_page`, `search`, `status`, `tarif`, `nomor_meter` |
+| GET | `/api/v1/customers/{id}` | Access token | Detail pelanggan + `kegiatan_count` |
+| POST | `/api/v1/customers` | Access token | Create pelanggan; HTTP 201 |
+| PATCH | `/api/v1/customers/{id}` | Access token | Partial update; kolom kosong diabaikan, `null` menghapus nilai |
+| DELETE | `/api/v1/customers/{id}` | Access token | Soft delete; HTTP 204 |
+| POST | `/api/v1/customers/import` | Access token | Multipart `file` CSV; query/body `mode=upsert|insert` |
+| GET | `/api/v1/customers/export` | Access token | CSV; scope instansi atau semua untuk superadmin |
+| GET | `/api/v1/activities` | Access token | Daftar kegiatan dengan `from`, `to`, `pelanggan_id`, `jenis_kegiatan`, `petugas_id`, `no_ba` |
+| GET | `/api/v1/activities/{id}` | Access token | Detail lengkap + map foto (`photos`) |
+| POST | `/api/v1/activities` | Access token | Create kegiatan; HTTP 201; body JSON, foto multipart |
+| PATCH | `/api/v1/activities/{id}` | Access token | Partial update; upload foto baru menggantikan path lama |
+| DELETE | `/api/v1/activities/{id}` | Access token | Soft delete; HTTP 204 |
+| POST | `/api/v1/activities/{id}/photos` | Access token | Upload satu foto; `field` menentukan kolom, default `foto_1` |
+| GET | `/api/v1/activities/{id}/photos` | Access token | Daftar path/URL foto tanpa streaming byte |
+| GET | `/api/v1/activities/export` | Access token | CSV 64 kolom dengan filter tanggal/jenis |
 
-Web session (batch 2) memakai cookie `AMRLISNA_SESS` untuk `/login`, `/logout`, `/instansi`, `/home`; endpoint di bawah tetap kontrak untuk aplikasi Android dan akan diimplementasikan pada batch berikutnya. `Authorization: Bearer` bukan mekanisme web session.
+Web session (batch 2) memakai cookie `AMRLISNA_SESS` untuk `/login`, `/logout`, `/instansi`, `/home`; endpoint API memakai `Authorization: Bearer`. Keduanya berbagi tabel yang sama tetapi sesi terpisah.
+
+Catatan implementasi batch 5:
+- Token plaintext hanya dikirim saat login/refresh; database menyimpan SHA-256 hash (`api_tokens.token_hash`, `refresh_token_hash`).
+- Access token default 24 jam, refresh 30 hari, rotasi pada refresh, rate limit default 120 request/menit per token.
+- Endpoint API belum menyertakan `/sync/push` dan `/sync/pull`; sinkronisasi batch masih menjadi langkah berikutnya.
 
 ## 9. Catatan integrasi web ↔ API
 

@@ -76,6 +76,12 @@ final class Validator
      */
     public function validate(): array
     {
+        foreach (array_keys($this->rules) as $field) {
+            if (!array_key_exists($field, $this->data)) {
+                continue;
+            }
+            $this->validateField($field, $this->rules[$field], $this->data[$field]);
+        }
         if ($this->errors !== []) {
             throw new ValidationException($this->errors);
         }

@@ -65,6 +65,11 @@ final class Response
         return $response;
     }
 
+    public static function noContent(int $status = 204): self
+    {
+        return new self($status);
+    }
+
     public static function redirect(string $url, int $status = 302): self
     {
         $response = new self($status);
@@ -96,6 +101,7 @@ final class Response
     public static function error(HttpException $exception, bool $json = false): self
     {
         if ($json || str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json')) {
+            $headers = $exception->status === 401 ? ['WWW-Authenticate' => 'Bearer'] : [];
             return self::json([
                 'success' => false,
                 'error' => [
@@ -103,7 +109,7 @@ final class Response
                     'message' => $exception->getMessage(),
                     'details' => $exception->details,
                 ],
-            ], $exception->status);
+            ], $exception->status, $headers);
         }
         $debug = (bool) Config::get('app.debug', false) || $exception->status === 422;
         return self::view('error', [

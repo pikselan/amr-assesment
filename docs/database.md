@@ -165,12 +165,12 @@ Seed `data_kegiatan` memuat 76 field; `data_pelanggan` 23; `data_kegiatan_jenis`
 
 - `settings`: key unik; `value` teks; `type` string/number/boolean/path/json.
 - `schema_version`: versi skema yang terpasang.
-- `file_attachments`: katalog file; `entity_type` + `entity_id` + `field_name`; `stored_path` relatif.
+- `file_attachments`: katalog file; `entity_type` + `entity_id` + `field_name`; `stored_path` relatif. Untuk kegiatan, path mengikuti konvensi `uploads/kegiatan/kegiatan_<entity_id>_<timestamp>_<random>.<ext>`; soft delete tidak menghapus file agar riwayat foto tetap dapat diakses.
 - `audit_logs`: `action`, `entity_type`, `entity_id`, `old_values`, `new_values`, IP, user agent.
 - `api_tokens`: `token_hash` SHA-256, `refresh_token_hash`, `scopes`, `expires_at`, `revoked_at`.
 - `api_rate_limits`: jendela per token.
 - `login_attempts`: setiap percobaan login dicatat (`identifier` email yang telah dinormalkan, `ip_address`, `success`); pembatasan login menghitung `success = 0` dalam 15 menit untuk identifier atau IP (5 kali).
-- `audit_logs`: operasi penting; batch 2 menulis `login`, `logout`, `instansi.select`; batch berikutnya menambah `pelanggan.*`, `kegiatan.*`, impor/ekspor, dan pembuatan token API. `old_values`/`new_values` berupa JSON, tidak boleh memuat kata sandi atau token plaintext.
+- `audit_logs`: operasi penting; batch 2 menulis `login`, `logout`, `instansi.select`; batch 3 menambah `pelanggan.*` dan master-data; batch 4 menambah `kegiatan.create/update/delete`; batch 5 menulis `pelanggan.create/update/delete/import` dari API. `old_values`/`new_values` berupa JSON, tidak boleh memuat kata sandi atau token plaintext.
 
 ## 7. Aturan kualitas data
 

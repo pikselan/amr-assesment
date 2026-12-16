@@ -32,12 +32,12 @@ Dokumen ini menjelaskan modul, tanggung jawab, alur request, dan hubungan antar-
 | Master instansi/subsistem | `InstansiController`, `SubsistemController` | CRUD master, nonaktifkan (soft) | Selesai (batch 3) |
 | Pengguna | `UserController` | CRUD user, pembatasan role/instansi, nonaktifkan | Selesai (batch 3) |
 | Pelanggan | `PelangganController`, `PelangganImport` | CRUD, import/export CSV, detail, soft delete | Selesai (batch 3) |
-| Kegiatan | controller/service (plan) | Form multi-bagian, upload, CRUD, export | Belum (batch 5) |
-| Laporan | controller/service (plan) | Ringkasan per tanggal/jenis/petugas | Belum (batch 5) |
-| API v1 | `public/api/*` atau route `/api/v1/*` (plan) | Kontrak JSON + token | Kecuali health |
-| Audit | `audit_logs` + `Audit::log()` | Jejak login/logout, master, pelanggan, user | Login/logout + batch 3 |
-| File upload | `src/lib/UploadService.php` | Validasi, penyimpanan, relokasi, hapus | Fondasi selesai; integrasi form batch 5 |
-| CSV | `CsvReader`, `ExportService`, `PelangganImport` | Impor/ekspor pelanggan; fondasi untuk kegiatan | Pelanggan selesai (batch 3); kegiatan batch 4–5 |
+| Kegiatan | `KegiatanController`, `KegiatanService` | Form multi-bagian, upload foto, GPS, CRUD, export rentang | Selesai (batch 4) |
+| Laporan | `HomeController::dashboard` | KPI dan rincian per jenis/petugas; laporan dedikat belum | Dashboard ada; laporan mendalam belum |
+| API v1 | `ApiAuthController`, `ApiCustomerController`, `ApiActivityController`, `ApiAuth` | Login/refresh token, pelanggan, kegiatan, foto, export | Inti selesai (batch 5); sync belum |
+| Audit | `audit_logs` + `Audit::log()` | Jejak login/logout, master, pelanggan, user, kegiatan, API | Login/logout + batch 3–5 |
+| File upload | `src/lib/UploadService.php` | Validasi, penyimpanan, relokasi, hapus | Fondasi + integrasi form kegiatan/API |
+| CSV | `CsvReader`, `ExportService`, `PelangganImport` | Impor/ekspor pelanggan; export kegiatan | Pelanggan dan kegiatan selesai (batch 3–5) |
 | Database | `src/db/Database.php` | PDO singleton, prepared statement, transaksi | Selesai |
 
 ## 3. Alur request
@@ -91,13 +91,13 @@ Dokumen ini menjelaskan modul, tanggung jawab, alur request, dan hubungan antar-
 6. Impor dijalankan dalam satu transaksi; kolom kosong tidak menghapus nilai lama (COALESCE). Baris bermasalah dicatat ke log dan dijelaskan lewat flash.
 7. Rincian: `total`, `inserted`, `updated`, `skipped`, dan baris bermasalah.
 
-## 7. Alur export kegiatan (rencana batch 5)
+## 7. Alur export kegiatan (batch 4)
 
 1. Pengguna memilih rentang tanggal, instansi, opsional jenis/petugas/pelanggan.
-2. Query membatasi `tanggal_kegiatan BETWEEN :dari AND :sampai` dan `deleted_at IS NULL`.
+2. Query membatasi `tanggal_kegiatan` antara `:dari` dan `:sampai`, serta `deleted_at IS NULL`.
 3. `ExportService::activityRow()` memetakan baris ke 64 kolom sesuai format referensi.
-4. File CSV BOM UTF-8 ditulis ke direktori temporer/download; nama file `laporan_kegiatan_{instansi}_{dari}_{sampai}.csv`.
-5. Tidak menyimpan file permanen kecuali opsi arsip.
+4. File CSV BOM UTF-8 ditulis ke `storage/exports/` dengan nama `kegiatan_{instansi}_{dari}_{sampai}_{timestamp}.csv`, lalu dikirim sebagai attachment dan dihapus setelah download.
+5. Tidak menyimpan file permanen; rincian baris tidak dicampur ke CSV.
 
 ## 8. ERD ringkas
 
@@ -154,6 +154,6 @@ Catatan ERD: `data_kegiatans.subsistem_id` bersifat nullable (nullable); `data_k
 
 ## 12. Status implementasi
 
-Yang sudah ada: bootstrap, router, request/response, validasi, CSRF, pagination, database access, upload foundation, CSV foundation, installer, health check, landing page, skema/seed, autentikasi sesi, RBAC, pemilihan instansi/subsistem, dashboard, CRUD pelanggan + import/export, CRUD user, dan master instansi/subsistem.
+Yang sudah ada: bootstrap, router, request/response, validasi, CSRF, pagination, database access, upload foundation, CSV foundation, installer, health check, landing page, skema/seed, autentikasi sesi, RBAC, pemilihan instansi/subsistem, dashboard, CRUD pelanggan + import/export, CRUD user, master instansi/subsistem, form kegiatan multi-bagian dengan upload/GPS, dan API v1 inti (login token, pelanggan, kegiatan, foto, export).
 
-Yang belum: form/modul kegiatan, laporan, endpoint API selain health, dan tool konsolidasi legacy. Lihat `progress.md` untuk rincian.
+Yang belum: laporan dedikat, sinkronisasi batch `/sync/*`, dan tool konsolidasi legacy. Lihat `progress.md` untuk rincian.
