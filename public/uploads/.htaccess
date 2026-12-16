@@ -1,0 +1,9 @@
+# Never execute uploaded files.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule \.(php|phtml|phar|php[0-9])$ - [F,L]
+</IfModule>
+<FilesMatch "\.(php|phtml|phar|php[0-9])$">
+    Require all denied
+</FilesMatch>
+Options -ExecCGI
