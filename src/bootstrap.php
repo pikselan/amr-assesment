@@ -28,9 +28,57 @@ spl_autoload_register(static function (string $class): void {
         return;
     }
     $relative = substr($class, strlen($prefix));
+    if ($relative === '' || preg_match('/^[A-Za-z0-9_\\\\]+$/', $relative) !== 1) {
+        return;
+    }
     $path = APP_ROOT . '/src/' . str_replace('\\', '/', $relative) . '.php';
     if (is_file($path)) {
         require $path;
+        return;
+    }
+
+    // Fallback karena direktori fisik menggunakan nama kecil
+    // (misal src/database untuk namespace App\Database): cari segmen direktori
+    // dan nama file secara case-insensitive ketika jalur persis tidak ditemukan.
+    $parts = explode('/', str_replace('\\', '/', $relative));
+    $filename = array_pop($parts);
+    $current = APP_ROOT . '/src';
+    foreach ($parts as $segment) {
+        $entries = is_dir($current) ? scandir($current) : false;
+        if ($entries === false) {
+            return;
+        }
+        $match = null;
+        foreach ($entries as $entry) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+            if (strcasecmp($entry, $segment) === 0) {
+                $match = $entry;
+                break;
+            }
+        }
+        if ($match === null) {
+            return;
+        }
+        $current = $current . DIRECTORY_SEPARATOR . $match;
+    }
+    $entries = is_dir($current) ? scandir($current) : false;
+    if ($entries === false) {
+        return;
+    }
+    $match = null;
+    foreach ($entries as $entry) {
+        if ($entry === '.' || $entry === '..') {
+            continue;
+        }
+        if (strcasecmp($entry, $filename . '.php') === 0) {
+            $match = $entry;
+            break;
+        }
+    }
+    if ($match !== null) {
+        require $current . DIRECTORY_SEPARATOR . $match;
     }
 });
 

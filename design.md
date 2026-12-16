@@ -76,7 +76,7 @@ Komponen utama:
 | Konfigurasi | `src/config/app.php`, `src/lib/Env.php`, `src/lib/Config.php` | Konfigurasi environment dan akses nilai |
 | HTTP | `src/http/Request.php`, `Response.php`, `Router.php`, `HttpException.php` | Parsing request, routing, respons, status code |
 | Business helpers | `src/lib/Validator.php`, `Csrf.php`, `Pagination.php`, `UploadService.php`, `ExportService.php`, `CsvReader.php` | Validasi, keamanan form, pagination, file, CSV |
-| Data access | `src/db/Database.php` | Koneksi PDO, prepared statements, transaksi |
+| Data access | `src/database/Database.php` | Koneksi PDO, prepared statements, transaksi |
 | Controller | `src/controllers/*` | Orkestrasi use case; logika tipis |
 | View | `templates/*` | HTML; tidak mengandung query database |
 | CLI/tool | `tools/*` | Installer, health check, pembuatan akun, konsolidasi |

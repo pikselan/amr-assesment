@@ -209,6 +209,7 @@
 - **Warning installer:** baris `use PDO`, `use PDOException`, `use RuntimeException`, dan `use Throwable` dihapus dari `tools/install.php` karena import global tidak diperlukan dan menghasilkan warning PHP 8.
 - **Resolver template:** `Response::templatePath()` sebelumnya mengharuskan nama berakhiran `.php` dan tidak mengizinkan subdirektori, sehingga semua `Response::view('error')`, `view('login')`, dan `view('kegiatan/index')` gagal. Fungsi ini kini menambahkan `.php` jika hilang, mengizinkan subdirektori seperti `kegiatan/index`, dan tetap menolak `../`, backslash, dan path absolut.
 - **Fungsi helper:** `global.php` mendefinisikan wrapper global seperti `e()` yang memanggil `\App\Lib\e()`, tetapi `src/lib/Helpers.php` belum pernah dimuat. Akibatnya helper untuk escape/format tidak tersedia dan template yang memanggil `e()` memicu `Call to undefined function App\Lib\e()`. `global.php` kini memuat `Helpers.php` lewat `require_once` sebelum wrapper didefinisikan.
+- **Autoloader case-sensitive:** autoloader membangun jalur `src/Database/Database.php` dari namespace `App\Database\Database`, sedangkan direktori fisik bernama `src/db`. Di lingkungan yang case-sensitive, kelas `Database` tidak pernah ter-autoload. Direktori `src/db` diganti nama menjadi `src/database`, dan autoloader kini memiliki fallback pencarian case-insensitive untuk segmen direktori serta nama file. Fallback ini membuat namespace `App\Http`, `App\Lib`, `App\Controllers`, dan `App\Exceptions` juga dapat dimuat pada sistem case-sensitive.
 
 ## Verifikasi yang dilakukan
 

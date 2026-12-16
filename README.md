@@ -46,7 +46,7 @@ SESSION_COOKIE_SECURE=auto
 | `./` | Root proyek. `routes.php` mendaftarkan seluruh rute; `design.md` dan `progress.md` menyimpan desain dan catatan batch; `README.md` adalah dokumen ini. |
 | `public/` | **Document root** yang sebaiknya diajukan ke web server. Berisi `index.php` sebagai front controller, `assets/` (CSS/JS/gambar), `uploads/` (foto dan file), dan `.htaccess` untuk routing/keamanan. |
 | `public/index.php` | Satu titik masuk untuk semua rute non-static. Memetakan request ke router, menjalankan controller, dan menangkap exception. |
-| `src/` | Kode aplikasi. `bootstrap.php` memuat konfigurasi/session/autoload; `config/app.php` konfigurasi aplikasi; `controllers/` use case web/API; `lib/` helper dan service; `http/` request, response, router, validasi HTTP; `db/Database.php` wrapper PDO singleton. |
+| `src/` | Kode aplikasi. `bootstrap.php` memuat konfigurasi/session/autoload; `config/app.php` konfigurasi aplikasi; `controllers/` use case web/API; `lib/` helper dan service; `http/` request, response, router, validasi HTTP; `database/Database.php` wrapper PDO singleton. |
 | `templates/` | View HTML pure. Tidak ada query SQL di dalam template; data disuapkan oleh controller. |
 | `db/` | `schema.sql` (21 tabel), `seed.sql` (role, permission, instansi, subsistem, tarif, jenis kegiatan, settings), dan `seed_data.sql` (definisi field form). |
 | `tools/` | Skrip CLI one-shot: `install.php` (buat database + skema + seed + superadmin), `verify_install.php` (cek tabel/kolom/seed), `create_admin.php` (buat/perbarui superadmin), `health.php` (health check terminal). |

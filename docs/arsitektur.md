@@ -38,7 +38,7 @@ Dokumen ini menjelaskan modul, tanggung jawab, alur request, dan hubungan antar-
 | Audit | `audit_logs` + `Audit::log()` | Jejak login/logout, master, pelanggan, user, kegiatan, API | Login/logout + batch 3–5 |
 | File upload | `src/lib/UploadService.php` | Validasi, penyimpanan, relokasi, hapus | Fondasi + integrasi form kegiatan/API |
 | CSV | `CsvReader`, `ExportService`, `PelangganImport` | Impor/ekspor pelanggan; export kegiatan | Pelanggan dan kegiatan selesai (batch 3–5) |
-| Database | `src/db/Database.php` | PDO singleton, prepared statement, transaksi | Selesai |
+| Database | `src/database/Database.php` | PDO singleton, prepared statement, transaksi | Selesai |
 
 ## 3. Alur request
 
