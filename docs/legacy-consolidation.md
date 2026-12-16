@@ -74,9 +74,32 @@ Dump referensi `database-2026-09-26_edited.sql` (584.982 byte, 9.455 baris, Mari
 
 ## 5. Pemetaan ID dan unique
 
-- `pelanggans.id_pelanggan` unik per `instansi_id`.
-- `data_kegiatans` tidak memiliki unique constraint; deduplikasi manual berdasarkan `(instansi_id, id_pelanggan, tanggal_kegiatan, no_ba)`.
-- `data_kegiatans.petugas_id` nullable agar historis tidak rusak jika akun dihapus.
+### 5.1 Konflik auto-increment
+
+Benar: empat database sumber memakai `AUTO_INCREMENT` terpisah, sehingga `id = 100` di database A dan `id = 100` di database B adalah dua record berbeda. Menyatukan tabel tanpa transformasi akan membuat collision pada primary key dan foreign key.
+
+Strategi yang dipakai aplikasi baru:
+
+1. **Surrogate key baru.** `pelanggans.id` dan `data_kegiatans.id` dihasilkan ulang oleh database tujuan (`AUTO_INCREMENT`). ID internal sumber tidak ikut dipindah.
+2. **ID eksternal sebagai kolom teks.** `pelanggans.id_pelanggan` menyimpan ID pelanggan sumber (misal `546401377028`); `data_kegiatans.no_ba` menyimpan nomor BA. Keduanya string, bukan foreign key ke tabel sumber.
+3. **Kunci unik komposit.** `UNIQUE (instansi_id, id_pelanggan)` memungkinkan ID yang sama ada di dua instansi tanpa benturan.
+4. **Pemetaan FK.** Sebelum insert `data_kegiatans`, pembuat migrasi membuat tabel pemetaan `legacy_id_map` (sumber, tabel, id_legacy, id_baru, instansi_id) atau memakai lookup `instansi_id + id_pelanggan` untuk menentukan `pelanggan_id` baru. Demi `petugas_id`, user sumber dipetakan ke user baru (atau disimpan sebagai `petugas` teks).
+5. **Urutan insert.** `instansi` → `subsistem` → `pelanggan` → `data_kegiatans` → `file_attachments`. Setiap batch dalam transaksi.
+6. **Deduplikasi.** `data_kegiatans` tanpa unique; pemeriksaan manual berdasarkan `(instansi_id, id_pelanggan, tanggal_kegiatan, no_ba)` sebelum insert.
+7. **Tidak pernah memerge primary key mentah.** Jika sumber memakai ID numerik yang sama, itu diabaikan untuk kepemilikan baris; identitas memakai kombinasi kolom bisnis.
+
+### 5.2 Strategi staging dan merge (Python)
+
+Pendekatan Python dapat dipakai, tetapi sebaiknya sebagai lapisan staging, bukan langsung mengisi tabel final:
+
+1. **Extract per sumber.** Baca masing-masing database dengan credential terpisah; ekspor per tabel ke file CSV/Parquet dengan nama instansi sebagai kolom `source_instansi`.
+2. **Normalize.** Pangkas, tipe data, tandai literal `"null"` sebagai NULL, dan normalisasi nama jenis kegiatan (`PERBAIKAN / PEMELIHARAAN KOMUNIKASI AMR` → `perbaikan`, dst.).
+3. **Pemetaan.** Buat lookup `source_instansi + legacy_id → id_baru` untuk tabel yang ber FK (`pelanggan`, `users`, `kegiatans`); simpan mapping sebagai CSV/DB staging.
+4. **Load master.** Insert `instansi`/`subsistem` terlebih dahulu, lalu `pelanggans`; dapatkan `id_baru` dari `lastInsertId` atau query kembali.
+5. **Load detail.** Untuk setiap baris `data_kegiatans`, terjemahkan `pelanggan_id` lewat mapping, kemudian insert; gunakan `instansi_id` untuk scope.
+6. **Verifikasi.** Bandingkan jumlah baris, orphanisheck (`pelanggan_id` tidak ada), dan sample manual sebelum commit; deploy dalam transaksi per batch.
+
+Tool `tools/consolidate.php` direncanakan agar langkah ini tersedia sebagai CLI, tetapi pada PR ini belum ditulis karena batch 3 berfokus modul pelanggan/user/master.
 
 ## 6. File upload
 

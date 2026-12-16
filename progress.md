@@ -1,7 +1,7 @@
 # Progress — AMR dan Assesment Lisna
 
 > Cabang: `arena/29ec760a-amr-assesment` (base: `eaf7c18a7169e60cd55c79c5db9b1e83e6c428dd`)
-> Update terakhir: batch 2 — login/logout, sesi, RBAC, pemilihan instansi/subsistem, dan dashboard ter-scope.
+> Update terakhir: batch 3 — CRUD pelanggan + import/export CSV, CRUD user, dan master instansi/subsistem.
 
 ## Status ringkas
 
@@ -15,10 +15,10 @@
 | Health check web/CLI | Selesai |
 | Landing page publik | Selesai |
 | Login / RBAC | Selesai — batch 2 |
-| Modul pelanggan | Belum — batch 3 (rencananya) |
+| Modul pelanggan (CRUD + import/export) | Selesai — batch 3 |
 | Modul kegiatan + upload | Belum — batch 5 (rencananya) |
 | API v1 (selain health) | Belum — batch 6 (rencananya) |
-| Konsolidasi database legacy | Belum — batch 7 (desain di `docs/legacy-consolidation.md`) |
+| Konsolidasi database legacy | Belum — batch 6 (desain di `docs/legacy-consolidation.md`) |
 
 ## Yang dibangun pada batch 1
 
@@ -99,6 +99,34 @@
 - `Auth::checkTimeout()` membatasi sesi absolut 12 jam.
 - Setelah login, token CSRF di-rotasi (`Csrf::regenerate()`).
 
+## Yang dibangun pada batch 3
+
+### Pelanggan
+
+- `src/controllers/PelangganController.php` — daftar/filter/paginasi, detail + jumlah kegiatan, tambah/ubah, soft delete, impor CSV, dan ekspor CSV.
+- `src/lib/PelangganImport.php` — parser header fleksibel (nama Indonesia atau kolom DB), deteksi delimiter via `CsvReader`, normalisasi literal `null`, upsert per `id_pelanggan` atau `nomor_meter`, pembuatan ID bila kosong, dan transaksi per impor.
+- `templates/pelanggan/index.php`, `form.php`, `import.php`, `show.php`.
+- Soft delete: `deleted_at` diisi; pelanggan tidak dihapus fisik agar riwayat kegiatan tetap utuh.
+- Import dibatasi 20 MB; baris bermasalah dicatat ke log aplikasi, tidak menghentikan baris valid lain.
+
+### Master instansi/subsistem
+
+- `src/controllers/InstansiController.php` — CRUD instansi untuk superadmin; nonaktifkan instansi (status `nonaktif`) alih-alih hapus fisik karena ada FK ke pelanggan/subsistem.
+- `src/controllers/SubsistemController.php` — CRUD subsistem; status aktif/nonaktif; cakupan instansi diperiksa.
+- Rute master dipisahkan dari `/instansi` (halaman pemilihan instansi pengguna) menjadi `/master/instansi` dan `/master/subsistem`.
+
+### Pengguna
+
+- `src/controllers/UserController.php` — daftar/filter, tambah/ubah, nonaktifkan user.
+- Aturan: superadmin boleh mengelola semua role; admin hanya `staff`/`petugas`; staff hanya `petugas`; petugas tidak memiliki akses user.
+- Proteksi: user tidak dapat mengubah role/status dirinya sendiri; admin tidak dapat mengubah role superadmin; nonaktifkan superadmin terakhir ditolak; email global unique.
+
+### Template dan navigasi
+
+- `templates/instansi/*`, `templates/subsistem/*`, `templates/user/*`.
+- Navbar kondisional menurut permission (`pelanggan.view`, `instansi.view`, `subsistem.view`, `user.view`).
+- `templates/layout.php` ditambahkan link master/pelanggan/user tanpa membuka akses untuk role yang tidak mempunyai permission.
+
 ## Verifikasi yang dilakukan
 
 1. **SQL parse:** `sqlfluff parse --dialect mysql` pada `db/schema.sql` dan `db/seed.sql` selesai tanpa error sintaks; 21 `create_table_statement` di schema.
@@ -140,7 +168,7 @@
 
 1. Konfirmasi review skema `db/schema.sql` dan pemetaan field `docs/form-field-mapping.md`.
 2. Batch 2 (selesai): login/logout, sesi, CSRF enforcement, RBAC + scope instansi, pemilihan instansi/subsistem, dashboard.
-3. Batch 3: pelanggan (CRUD + import/export) dan CRUD user/instansi untuk superadmin.
+3. Batch 3 (selesai): pelanggan (CRUD + import/export), CRUD user, dan master instansi/subsistem.
 4. Batch 4: form kegiatan multi-bagian, upload foto, GPS, export rentang.
 5. Batch 5: endpoint API v1 selain health.
 6. Batch 6: tool konsolidasi database legacy.

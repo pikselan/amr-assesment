@@ -272,12 +272,11 @@ Dokumen kontrak lengkap — termasuk contoh request/response dan aturan validasi
 |---|---|---|---|
 | 1 | Fondasi & skema | Struktur project, skema tunggal, seed, installer, health, landing, dokumentasi | **Selesai (dokumen ini)** |
 | 2 | Autentikasi & RBAC | Login, logout, session, CSRF enforcement, middleware role/scope, halaman pilih instansi/subsistem, dashboard | **Selesai (lihat `progress.md`)** |
-| 3 | Master instansi/subsistem & user | CRUD superadmin, akun instansi, pembatasan peran | Belum |
-| 4 | Pelanggan | CRUD, import CSV, export semua, detail + riwayat kegiatan | Belum |
-| 5 | Kegiatan | Form multi-bagian, upload foto, GPS, CRUD, export rentang | Belum |
-| 6 | API v1 | Token, endpoint inti, upload, sync, dokumentasi aktual | Belum |
-| 7 | Konsolidasi legacy | Tool migrasi, pemetaan ID, salin file, verifikasi, rollback | Belum |
-| 8 | Hardening & deployment | Test end-to-end, backup/restore, hardening, deployment guide | Belum |
+| 3 | Master instansi/subsistem, user & pelanggan | CRUD master, CRUD user, CRUD pelanggan + import/export CSV | **Selesai (lihat `progress.md`)** |
+| 4 | Kegiatan | Form multi-bagian, upload foto, GPS, CRUD, export rentang | Belum |
+| 5 | Laporan & API v1 | Ringkasan, endpoint JSON, upload API | Belum |
+| 6 | Konsolidasi legacy | Tool migrasi, pemetaan ID, salin file, verifikasi, rollback | Belum |
+| 7 | Hardening & deployment | Test end-to-end, backup/restore, hardening, deployment guide | Belum |
 
 Setiap batch dihentikan untuk konfirmasi user. Batch berikutnya tidak dimulai sebelum ringkasan batch sebelumnya disetujui.
 

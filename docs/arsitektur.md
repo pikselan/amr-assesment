@@ -21,7 +21,7 @@ Dokumen ini menjelaskan modul, tanggung jawab, alur request, dan hubungan antar-
 
 ## 2. Modul
 
-| Modul | Path/class | Tanggung jawab | Status batch 1 |
+| Modul | Path/class | Tanggung jawab | Status |
 |---|---|---|---|
 | Bootstrap | `src/bootstrap.php` | Konstanta, `.env`, timezone, autoload, session, error handler | Selesai |
 | Konfigurasi | `src/config/app.php`, `Env`, `Config` | Konfigurasi environment | Selesai |
@@ -29,15 +29,15 @@ Dokumen ini menjelaskan modul, tanggung jawab, alur request, dan hubungan antar-
 | Validasi | `src/lib/Validator.php` | Aturan input web/API | Selesai |
 | CSRF | `src/lib/Csrf.php` | Token dan verifikasi form | Selesai |
 | Session/Auth | `src/lib/Auth.php`, `src/exceptions/LoginRequiredException.php` | Login, logout, role, permission, scope instansi | Selesai (batch 2) |
-| Master instansi/subsistem | controller/service (plan) | CRUD master | Belum (batch 3) |
-| Pengguna | controller/service (plan) | CRUD user, pembatasan role | Belum (batch 3) |
-| Pelanggan | controller/service (plan) | CRUD, import/export, detail | Belum (batch 4) |
+| Master instansi/subsistem | `InstansiController`, `SubsistemController` | CRUD master, nonaktifkan (soft) | Selesai (batch 3) |
+| Pengguna | `UserController` | CRUD user, pembatasan role/instansi, nonaktifkan | Selesai (batch 3) |
+| Pelanggan | `PelangganController`, `PelangganImport` | CRUD, import/export CSV, detail, soft delete | Selesai (batch 3) |
 | Kegiatan | controller/service (plan) | Form multi-bagian, upload, CRUD, export | Belum (batch 5) |
 | Laporan | controller/service (plan) | Ringkasan per tanggal/jenis/petugas | Belum (batch 5) |
 | API v1 | `public/api/*` atau route `/api/v1/*` (plan) | Kontrak JSON + token | Kecuali health |
-| Audit | `audit_logs` + `Audit::log()` | Jejak login/logout/pemilihan instansi | Login/logout selesai; CRUD batch 3+ |
+| Audit | `audit_logs` + `Audit::log()` | Jejak login/logout, master, pelanggan, user | Login/logout + batch 3 |
 | File upload | `src/lib/UploadService.php` | Validasi, penyimpanan, relokasi, hapus | Fondasi selesai; integrasi form batch 5 |
-| CSV | `CsvReader`, `ExportService` | Baca/ubah/ekspor | Fondasi selesai; controller batch 4–5 |
+| CSV | `CsvReader`, `ExportService`, `PelangganImport` | Impor/ekspor pelanggan; fondasi untuk kegiatan | Pelanggan selesai (batch 3); kegiatan batch 4–5 |
 | Database | `src/db/Database.php` | PDO singleton, prepared statement, transaksi | Selesai |
 
 ## 3. Alur request
@@ -81,13 +81,15 @@ Dokumen ini menjelaskan modul, tanggung jawab, alur request, dan hubungan antar-
 6. `INSERT` ke `data_kegiatans` dalam transaksi; `audit_logs` dicatat; redirect ke detail/halaman list.
 7. Jika upload gagal setelah simpan, tampilkan error dan biarkan file sementara untuk dibersihkan.
 
-## 6. Alur import pelanggan (rencana batch 4)
+## 6. Alur import pelanggan (batch 3)
 
-1. Pengguna memilih file CSV; aplikasi membaca header, mendeteksi delimiter.
-2. Mode pratinjau menunjukkan baris pertama, jumlah baris, dan kolom yang dipetakan.
-3. Impor dalam transaksi: upsert per `id_pelanggan` atau `nomor_meter`; validasi per baris.
-4. Baris gagal dicatat ke log/response; baris sukses tetap commit (atau rollback sesuai opsi).
-5. Laporan jumlah inserted/updated/skipped/error.
+1. Pengguna memilih file CSV (maksimal 20 MB; `.csv`/`.txt`) pada `/pelanggan/import`.
+2. `CsvReader` membaca header, strip BOM, dan mendeteksi delimiter (`;`, `,`, tab, `|`).
+3. `PelangganImport` memetakan header ke kolom pelanggan; nilai literal `null` dan sel kosong diubah menjadi NULL.
+4. Setiap baris di-match per instansi berdasarkan `id_pelanggan`, atau `nomor_meter` bila ID tidak tersedia.
+5. Mode `upsert` memperbarui baris yang ditemukan; mode `insert` melewati baris duplikat.
+6. Impor dijalankan dalam satu transaksi; kolom kosong tidak menghapus nilai lama (COALESCE). Baris bermasalah dicatat ke log dan dijelaskan lewat flash.
+7. Rincian: `total`, `inserted`, `updated`, `skipped`, dan baris bermasalah.
 
 ## 7. Alur export kegiatan (rencana batch 5)
 
@@ -152,6 +154,6 @@ Catatan ERD: `data_kegiatans.subsistem_id` bersifat nullable (nullable); `data_k
 
 ## 12. Status implementasi
 
-Yang sudah ada: bootstrap, router, request/response, validasi, CSRF, pagination, database access, upload foundation, CSV foundation, installer, health check, landing page, skema/seed, autentikasi sesi, RBAC, pemilihan instansi/subsistem, dan dashboard ter-scope.
+Yang sudah ada: bootstrap, router, request/response, validasi, CSRF, pagination, database access, upload foundation, CSV foundation, installer, health check, landing page, skema/seed, autentikasi sesi, RBAC, pemilihan instansi/subsistem, dashboard, CRUD pelanggan + import/export, CRUD user, dan master instansi/subsistem.
 
-Yang belum: controller/modul bisnis (pelanggan, kegiatan, laporan), endpoint API selain health, dan tool konsolidasi legacy. Lihat `progress.md` untuk rincian.
+Yang belum: form/modul kegiatan, laporan, endpoint API selain health, dan tool konsolidasi legacy. Lihat `progress.md` untuk rincian.
