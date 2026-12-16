@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+use App\Lib\Config;
+
 require dirname(__DIR__) . '/src/bootstrap.php';
 
 $checks = (new App\Controllers\HealthController())->checks();

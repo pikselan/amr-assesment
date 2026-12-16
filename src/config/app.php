@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+use App\Lib\Env;
+
 return [
     'app' => [
         'name' => Env::get('APP_NAME', 'AMR dan Assesment Lisna'),

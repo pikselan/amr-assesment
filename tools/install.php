@@ -8,10 +8,6 @@ use App\Lib\Env;
 use App\Lib\Logger;
 use App\Lib\SqlFile;
 use App\Lib\Validator;
-use PDO;
-use PDOException;
-use RuntimeException;
-use Throwable;
 
 if (PHP_SAPI !== 'cli') {
     http_response_code(403);

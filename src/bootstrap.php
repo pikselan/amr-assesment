@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+use App\Lib\Config;
+use App\Lib\Env;
+
 define('APP_ROOT', dirname(__DIR__));
 
 require APP_ROOT . '/src/lib/Env.php';
