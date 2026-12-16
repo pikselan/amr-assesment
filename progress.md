@@ -134,6 +134,7 @@
 3. **Integritas seed:** dicek 34 permission, 4 role, 3 instansi, 4 subsistem, 11 jenis kegiatan, 7 data type, dan 105 data row; semua field `data_rows` untuk kegiatan/pelanggan ada pada kolom tabel target.
 4. **Analisis CSV:** konfirmasi header 64/19/18 kolom, pembatas `;`, 772/352/19.298 baris data; diekstrak nilai dropdown utama (jenis kegiatan, tarif, kondisi, shuntrip, pembatas, pemakaian).
 5. **OCR screenshot:** 80 area teks berhasil dibaca; digunakan untuk memetakan bagian form dan field. Label tertentu masih memerlukan konfirmasi visual (lihat `docs/form-field-mapping.md`).
+6. **Batch 3:** seluruh 57 file PHP diparse ulang setelah modul baru ditambahkan; tetap 0 node `ERROR`/missing. Pemeriksaan manual: mode `insert` pada `PelangganImport` melewati baris yang sudah ada, sedangkan mode `upsert` tetap memperbarui; rute `/master/*` tidak bertabrakan dengan `/instansi`.
 
 ## Verifikasi yang belum dilakukan
 
@@ -142,6 +143,8 @@
 - Belum ada uji upload file, CSRF, session, atau query prepared statement pada database live.
 - Alur login/logout, pembatasan percobaan, permintaan permission, dan pemilihan instansi hanya divalidasi secara statis (parse tree-sitter); belum pernah dieksekusi karena sandbox tidak menyediakan PHP.
 - Ukuran/performa pada 19.298 baris import belum diuji (harus tetap berjalan dalam transaksi dan memory wajar).
+- Alur import `PelangganImport` belum dieksekusi pada MariaDB; pemetaan header, pembuatan ID `P-<instansi>-<counter>`, dan deteksi duplikat hanya divalidasi lewat pembacaan kode dan parse statis.
+- Modul master-data dan `UserController` belum diuji runtime; asumsi `Database::insert()` mengembalikan ID baru belum dikonfirmasi di environment target.
 
 ## Keputusan desain yang diambil
 
