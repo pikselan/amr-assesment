@@ -39,8 +39,12 @@ final class PelangganController
         $status = is_string($query['status'] ?? null) ? trim((string) $query['status']) : '';
         $tarif = is_string($query['tarif'] ?? null) ? trim((string) $query['tarif']) : '';
 
-        $where = ['p.instansi_id = :iid', 'p.deleted_at IS NULL'];
-        $params = [':iid' => $instansiId];
+        $where = ['p.deleted_at IS NULL'];
+        $params = [];
+        if ($instansiId !== null) {
+            $where[] = 'p.instansi_id = :iid';
+            $params[':iid'] = $instansiId;
+        }
         if ($search !== '') {
             $where[] = '(p.id_pelanggan LIKE :search OR p.nama LIKE :search OR p.alamat LIKE :search OR p.nomor_meter LIKE :search)';
             $params[':search'] = '%' . $search . '%';
